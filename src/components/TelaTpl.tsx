@@ -21,34 +21,26 @@ import {
   Share2,
   Trash2,
 } from 'lucide-react'
-import { MINIMO_DUPLA } from '../lib/dominio'
 import { ORDEM_DIAS, infoDia } from '../lib/constants'
-import { chaveMes, isoDeHoje, nomeMes } from '../lib/datas'
+import { isoDeHoje } from '../lib/datas'
 import {
   TITULO_TPL,
   TURNOS_TPL,
-  efetivasTpl,
-  linhasTplPara,
+  linhasFixasTplPara,
   normalizarDadosTpl,
-  ocorrenciasTpl,
-  registroTplDe,
+  proximasOcorrenciasTpl,
+  tplTemMigracaoLegada,
   turnoProntoDe,
   turnoTexto,
 } from '../lib/tpl'
 import { ErroAuth, carregarSetorExtenso, salvarDadosSetor } from '../lib/authApi'
 import type { TipoToast } from './Toast'
-import { compartilharPagina } from '../lib/compartilhamento'
 import { baixarPdf } from '../lib/export'
 import TplCard from './TplCard'
 import { Botao, Chip, Input, MenuKebab, Modal, PopConfirm, Rotulo, Select, Vazio } from './ui'
-import type { AcaoMenu, StatusDesignacao } from './CabecalhoDesignacao'
-import { CabecalhoDesignacao } from './CabecalhoDesignacao'
 import { CardHeroTpl, LinhaTpl } from './CardsDesignacao'
 import { novoId } from '../lib/utilitarios'
-
-/** Data de hoje resolvida uma vez (oxlint: sem Date instável no render). */
-const HOJE_ISO = isoDeHoje()
-const [HOJE_ANO, HOJE_MES] = HOJE_ISO.split('-').map(Number)
+import { BarraFixa, MenuAcoesDesignacao } from './CabecalhoDesignacao'
 
 type FormPonto = { tipo: 'ponto'; id?: string; nome: string }
 type FormLocal = { tipo: 'local'; id?: string; nome: string }
@@ -60,6 +52,7 @@ type FormPeriodo = {
   diaSemana: number
   inicio: string
   fim: string
+  dupla: [string, string]
 }
 type Formulario = FormPonto | FormLocal | FormPeriodo | null
 
@@ -80,6 +73,7 @@ function periodoForm(dados: DadosTpl): FormPeriodo {
     diaSemana: 3,
     inicio: padrao.inicio,
     fim: padrao.fim,
+    dupla: ['', ''],
   }
 }
 
@@ -149,9 +143,8 @@ function CartaoSecao({
 }
 
 /**
- * Tela do setor TPL. A escala é manual: o administrador monta as duplas
- * escolhendo os voluntários do TPL. A configuração fica separada, apenas com
- * pontos de apoio, locais, períodos e dias.
+ * Tela do setor TPL. Cada período recorrente mantém uma dupla fixa; as datas
+ * são calculadas apenas para exibir a designação de hoje e as próximas.
  */
 export default function TelaTpl({
   slug,
@@ -179,19 +172,23 @@ export default function TelaTpl({
   const [carregado, setCarregado] = useState(false)
   const [falhaCarga, setFalhaCarga] = useState(false)
   const [tentativa, setTentativa] = useState(0)
-  const [ano, setAno] = useState(() => new Date().getFullYear())
-  const [mes, setMes] = useState(() => new Date().getMonth())
+  const [agora, setAgora] = useState(() => new Date())
   const [form, setForm] = useState<Formulario>(null)
   const [erroForm, setErroForm] = useState('')
   /** Período com horário manual (início/fim) em vez de um turno pronto. */
   const [horarioEspecifico, setHorarioEspecifico] = useState(false)
   const [excluindo, setExcluindo] = useState<Excluindo>(null)
-  const [confirmandoLimpeza, setConfirmandoLimpeza] = useState(false)
-  /** Abre a escala do mês (montar as duplas), igual ao "Ajustar escala" do Campo. */
+  /** Abre o editor das duplas fixas por período recorrente. */
   const [ajustando, setAjustando] = useState(false)
-  /** Abre a lista completa do mês ("Ver escala completa"). */
+  const [duplasRascunho, setDuplasRascunho] = useState<Record<string, [string, string]>>({})
+  const [salvandoDuplas, setSalvandoDuplas] = useState(false)
   const [verCompletaAberto, setVerCompletaAberto] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setAgora(new Date()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   /** O botão voltar do header global fecha o editor antes de sair da tela. */
   useEffect(() => {
@@ -200,7 +197,7 @@ export default function TelaTpl({
   }, [ajustando, aoRegistrarVoltar])
 
   const dados: DadosTpl = useMemo(() => normalizarDadosTpl(dadosBrutos), [dadosBrutos])
-  const chave = chaveMes(ano, mes)
+  const migracaoLegada = tplTemMigracaoLegada(dadosBrutos)
 
   useEffect(() => {
     let vivo = true
@@ -247,40 +244,26 @@ export default function TelaTpl({
   )
 
   const porId = useMemo(() => new Map(participantes.map((p) => [p.id, p])), [participantes])
-
-  const registro = registroTplDe(dados, chave)
-  const efetivas = useMemo(() => efetivasTpl(registro), [registro])
   const ocorrencias = useMemo(
-    () => ocorrenciasTpl(ano, mes, dados.periodos),
-    [ano, mes, dados.periodos],
+    () => proximasOcorrenciasTpl(dados.periodos, agora, 9),
+    [dados.periodos, agora],
   )
-  const linhas = useMemo(
-    () => linhasTplPara(dadosComParticipantes, ano, mes),
-    [dadosComParticipantes, ano, mes],
+  const linhasFixas = useMemo(
+    () => linhasFixasTplPara(dadosComParticipantes),
+    [dadosComParticipantes],
   )
-  const temDuplas = linhas.some((linha) => linha.dupla.length > 0)
-
-  const completas = useMemo(
-    () =>
-      ocorrencias.filter(
-        (oc) => (efetivas[oc.key]?.ids.filter(Boolean).length ?? 0) >= MINIMO_DUPLA,
-      ).length,
-    [ocorrencias, efetivas],
-  )
-  const temRegistro =
-    Object.keys(registro.manuais ?? {}).length > 0 ||
-    Object.keys(registro.auto ?? {}).length > 0 ||
-    Boolean(registro.geradoEm)
+  const destaque = ocorrencias[0] ?? null
+  const posteriores = ocorrencias.slice(1)
   const semEstrutura = !dados.pontos.length || !dados.periodos.length
   const semParticipantes = !participantes.some((p) => p.ativo)
 
   async function persistir(novos: DadosTpl): Promise<boolean> {
     // Nunca grave com o setor ainda carregando: `dados` estaria incompleto e o
-    // PUT apagaria o que já existe no servidor (pontos, períodos e escalas).
+    // PUT apagaria os pontos, períodos e duplas fixas já salvos.
     if (!carregado) return false
-    setDadosBrutos(novos)
     try {
       await salvarDadosSetor('TPL', novos as unknown as Record<string, unknown>)
+      setDadosBrutos(novos)
       return true
     } catch (falha) {
       if (falha instanceof ErroAuth && (falha.status === 401 || falha.status === 403)) {
@@ -292,63 +275,75 @@ export default function TelaTpl({
     }
   }
 
-  function mudarPara(novoAno: number, novoMes: number) {
-    setAno(novoAno)
-    setMes(novoMes)
-    setAjustando(false)
+  async function confirmarMigracao() {
+    if (await persistir(dados)) {
+      aoAvisar('Lista fixa salva. Revise as duplas importadas da escala mensal.')
+    }
   }
 
-  async function limparEscala() {
-    const escalas = { ...dados.escalas }
-    delete escalas[chave]
-    const ok = await persistir({ ...dados, escalas })
-    setConfirmandoLimpeza(false)
-    if (ok) aoAvisar(`Escala de ${nomeMes(mes)} de ${ano} limpa.`, 'remocao')
+  function abrirEditorDuplas() {
+    setDuplasRascunho(
+      Object.fromEntries(
+        dados.periodos.map((periodo) => [
+          periodo.id,
+          [periodo.dupla?.[0] ?? '', periodo.dupla?.[1] ?? ''],
+        ]),
+      ),
+    )
+    setAjustando(true)
   }
 
-  function alterarDupla(slot: string, posicao: 0 | 1, idIrmao: string) {
-    const atuais = efetivas[slot]?.ids ?? []
-    const novo = [atuais[0] ?? '', atuais[1] ?? '']
+  function alterarDupla(periodoId: string, posicao: 0 | 1, idIrmao: string) {
+    const periodo = dados.periodos.find((p) => p.id === periodoId)
+    if (!periodo) return
+    const novo: [string, string] = [...(duplasRascunho[periodoId] ?? periodo.dupla ?? ['', ''])]
     const outro = novo[posicao === 0 ? 1 : 0]
     if (idIrmao && outro === idIrmao) {
       aoAvisar('A mesma pessoa não pode ocupar as duas posições da dupla.', 'erro')
       return
     }
     novo[posicao] = idIrmao
+    setDuplasRascunho({ ...duplasRascunho, [periodoId]: novo })
+  }
 
-    const manuais = { ...(registro.manuais ?? {}) }
-    const auto = (registro.auto ?? {})[slot] ?? []
-    // Só remove o ajuste quando ele volta a ser igual à sugestão automática.
-    // Dupla esvaziada com sugestão automática vira um manual vazio explícito.
-    if (JSON.stringify(novo) === JSON.stringify(auto)) delete manuais[slot]
-    else manuais[slot] = novo
-    void persistir({
+  async function salvarDuplas() {
+    setSalvandoDuplas(true)
+    const ok = await persistir({
       ...dados,
-      escalas: { ...dados.escalas, [chave]: { ...registro, manuais } },
+      periodos: dados.periodos.map((periodo) => ({
+        ...periodo,
+        dupla: duplasRascunho[periodo.id] ?? periodo.dupla ?? [],
+      })),
     })
+    setSalvandoDuplas(false)
+    if (ok) {
+      setAjustando(false)
+      aoAvisar('Lista fixa salva.')
+    }
   }
 
   async function aoPdf() {
-    if (!cardRef.current || !temDuplas) {
-      aoAvisar('Monte a escala antes de baixar o PDF.', 'erro')
+    if (!cardRef.current || !linhasFixas.length) {
+      aoAvisar('Cadastre períodos antes de baixar o PDF.', 'erro')
       return
     }
     try {
-      await baixarPdf(cardRef.current, chave, 'tpl')
+      const [ano, mes] = isoDeHoje().split('-')
+      await baixarPdf(cardRef.current, `${ano}-${Number(mes)}`, 'tpl', `TPL ${congregacao}`)
     } catch {
       aoAvisar('Não foi possível gerar o PDF.', 'erro')
     }
   }
 
-  async function compartilharLink() {
+  function compartilharLink() {
     if (!slug) {
       aoAvisar('Slug público indisponível.', 'erro')
       return
     }
-    const href = `${window.location.origin}/tpl/${encodeURIComponent(slug)}?mes=${encodeURIComponent(chave)}`
-    const resultado = await compartilharPagina(href, TITULO_TPL, `Escala de ${TITULO_TPL}`)
-    if (resultado === 'copiado') aoAvisar('Link público copiado.')
-    else if (resultado === 'falhou') aoAvisar('Não foi possível compartilhar o link.', 'erro')
+    const href = `${window.location.origin}/tpl/${encodeURIComponent(slug)}`
+    const mensagem = `Lista fixa de ${TITULO_TPL}: ${href}`
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(mensagem)}`
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer')
   }
 
   /* ----------------------------- Estrutura (CRUD) ----------------------------- */
@@ -381,6 +376,7 @@ export default function TelaTpl({
       diaSemana: p.diaSemana,
       inicio: p.inicio,
       fim: p.fim,
+      dupla: [p.dupla?.[0] ?? '', p.dupla?.[1] ?? ''],
     })
   }
 
@@ -418,6 +414,10 @@ export default function TelaTpl({
         setErroForm('O horário final deve ser depois do inicial.')
         return
       }
+      if (form.dupla[0] && form.dupla[0] === form.dupla[1]) {
+        setErroForm('A mesma pessoa não pode ocupar as duas posições da dupla.')
+        return
+      }
       const periodo: PeriodoTpl = {
         id: form.id ?? novoId('periodo'),
         pontoId: form.pontoId,
@@ -425,6 +425,7 @@ export default function TelaTpl({
         diaSemana: form.diaSemana,
         inicio: form.inicio,
         fim: form.fim,
+        dupla: form.dupla,
       }
       const periodos = form.id
         ? dados.periodos.map((p) => (p.id === form.id ? periodo : p))
@@ -467,82 +468,15 @@ export default function TelaTpl({
     aoAvisar('Item excluído.', 'remocao')
   }
 
-  // A tela abre na hora: enquanto o setor carrega, chip neutro e um bloco
-  // neutro no lugar do destaque (sem avisos falsos de "sem estrutura").
-  const status: StatusDesignacao = !carregado
-    ? { rotulo: '…', estilo: 'bg-canvas text-muted', ponto: 'bg-muted' }
-    : !ocorrencias.length
-      ? { rotulo: 'Sem períodos neste mês', estilo: 'bg-canvas text-muted', ponto: 'bg-muted' }
-      : completas === ocorrencias.length
-        ? { rotulo: 'Designação pronta', estilo: 'bg-success-bg text-success', ponto: 'bg-success' }
-        : temRegistro
-          ? {
-              rotulo: `Pendente · ${ocorrencias.length - completas} sem dupla`,
-              estilo: 'bg-crimson-bg text-crimson',
-              ponto: 'bg-crimson',
-            }
-          : {
-              rotulo: 'Pendente de montar',
-              estilo: 'bg-crimson-bg text-crimson',
-              ponto: 'bg-crimson animate-pulse',
-            }
-
-  const acoesMenu: AcaoMenu[] = [
-    {
-      icone: <Eye className="size-4" />,
-      cor: 'bg-teal-tint text-teal',
-      titulo: 'Ver escala completa',
-      texto: ocorrencias.length ? 'Lista todas as saídas do mês' : 'Sem períodos neste mês',
-      desabilitado: !ocorrencias.length,
-      onClick: () => setVerCompletaAberto(true),
-    },
-    {
-      icone: <PencilLine className="size-4" />,
-      cor: 'bg-canvas text-ink-soft',
-      titulo: 'Ajustar escala',
-      texto: 'Abre a escala do mês para montar as duplas',
-      onClick: () => setAjustando(true),
-    },
-    {
-      icone: <Trash2 className="size-4" />,
-      cor: 'bg-perigo-fundo text-perigo-texto',
-      titulo: 'Limpar designação',
-      texto: 'Apaga as duplas manuais deste mês',
-      desabilitado: !temRegistro,
-      onClick: () => setConfirmandoLimpeza(true),
-    },
-    {
-      icone: <FileDown className="size-4" />,
-      cor: 'bg-canvas text-ink-soft',
-      titulo: 'Baixar PDF',
-      texto: temDuplas ? 'Salva a escala do mês em PDF' : 'Monte as duplas antes de baixar o PDF',
-      desabilitado: !temDuplas,
-      onClick: aoPdf,
-    },
-    {
-      icone: <Share2 className="size-4" />,
-      cor: 'bg-teal-tint text-teal',
-      titulo: 'Compartilhar link',
-      texto: slug ? 'Abre o link da escala do mês' : 'Link indisponível neste aparelho',
-      desabilitado: !slug,
-      onClick: compartilharLink,
-    },
-  ]
-
-  const ehMesAtual = ano === HOJE_ANO && mes === HOJE_MES - 1
-  const proximas = ehMesAtual ? ocorrencias.filter((o) => o.iso >= HOJE_ISO) : ocorrencias
-  const destaque = proximas[0] ?? null
-  const ehHoje = Boolean(destaque && destaque.iso === HOJE_ISO)
-  /** Próximas saídas depois do card de destaque (sem repetir o que já aparece). */
-  const posteriores = destaque ? proximas.filter((o) => o.key !== destaque.key) : proximas
-  const lista = posteriores.slice(0, 8)
+  const hoje = isoDeHoje()
+  const ehHoje = Boolean(destaque && destaque.iso === hoje)
 
   function nomesDe(ids: Array<string | undefined>): Array<string | null> {
     return ids.map((id) => (id ? (porId.get(id)?.nome ?? null) : null))
   }
 
-  const nomesDestaque = destaque ? nomesDe(efetivas[destaque.key]?.ids ?? []) : []
-  const rotuloDestaque = 'Próxima designação'
+  const nomesDestaque = destaque ? nomesDe(destaque.periodo.dupla ?? []) : []
+  const rotuloDestaque = ehHoje ? 'Designação de hoje' : 'Próxima designação'
   const retiradaDestaque = destaque
     ? (dados.pontos.find((p) => p.id === destaque.periodo.pontoId)?.nome ?? 'Ponto')
     : ''
@@ -555,15 +489,68 @@ export default function TelaTpl({
     : ''
 
   return (
-    <div className="space-y-5">
+    <div className={`space-y-5 ${ajustando && !modoConfiguracao ? 'pb-24' : ''}`}>
+      {migracaoLegada && carregado ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-teal-tint px-3 py-3 text-[13px] text-ink">
+          <p className="min-w-0 flex-1">
+            As designações mensais foram importadas usando a dupla preenchida mais recente de
+            cada período. Revise a lista e confirme para salvar o novo formato.
+          </p>
+          <Botao variante="primario" className="shrink-0" onClick={confirmarMigracao}>
+            Confirmar migração
+          </Botao>
+        </div>
+      ) : null}
       {!modoConfiguracao ? (
-        ajustando ? (
-          <>
-            <div className="min-w-0">
-              <h2 className="truncate text-lg font-bold text-ink">
-                {nomeMes(mes)} de {ano}
-              </h2>
-            </div>
+        <div className="space-y-4">
+          {ajustando ? (
+            <header className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-ink">Designações fixas</h2>
+                <p className="text-[13px] text-muted">Cada dupla se repete neste período.</p>
+              </div>
+            </header>
+          ) : (
+            <header className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-ink">Testemunho Público Local</h2>
+                <p className="text-[13px] text-muted">Designações fixas · atualização em tempo real</p>
+              </div>
+              <MenuAcoesDesignacao
+                rotulo="Ações da lista fixa"
+                acoes={[
+                  {
+                    titulo: 'Visualizar designação',
+                    icone: <Eye className="size-4" aria-hidden="true" />,
+                    cor: 'bg-teal-tint text-teal',
+                    desabilitado: !linhasFixas.length,
+                    onClick: () => setVerCompletaAberto(true),
+                  },
+                  {
+                    titulo: 'Baixar PDF',
+                    icone: <FileDown className="size-4" aria-hidden="true" />,
+                    cor: 'bg-teal-tint text-teal',
+                    desabilitado: !linhasFixas.length,
+                    onClick: aoPdf,
+                  },
+                  {
+                    titulo: 'Compartilhar designação',
+                    icone: <Share2 className="size-4" aria-hidden="true" />,
+                    cor: 'bg-teal-tint text-teal',
+                    desabilitado: !slug,
+                    onClick: compartilharLink,
+                  },
+                  {
+                    titulo: 'Ajustar designação',
+                    icone: <PencilLine className="size-4" aria-hidden="true" />,
+                    cor: 'bg-teal-tint text-teal',
+                    desabilitado: !carregado,
+                    onClick: abrirEditorDuplas,
+                  },
+                ]}
+              />
+            </header>
+          )}
 
           {falhaCarga ? (
             <p className="flex items-center justify-between gap-2 rounded-xl bg-crimson-bg px-3 py-2 text-[13px] text-ink">
@@ -581,8 +568,7 @@ export default function TelaTpl({
           {carregado && semEstrutura ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-crimson-bg px-3 py-2 text-[13px] text-ink">
               <p className="min-w-0 flex-1">
-                Cadastre pontos de apoio e períodos na configuração antes de montar a
-                escala.
+                Cadastre pontos de apoio e períodos antes de definir a lista fixa.
               </p>
               <Botao
                 variante="fantasma"
@@ -595,8 +581,7 @@ export default function TelaTpl({
           ) : carregado && semParticipantes ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-crimson-bg px-3 py-2 text-[13px] text-ink">
               <p className="min-w-0 flex-1">
-                Nenhum voluntário do TPL ativo. Cadastre em Voluntários para montar as
-                duplas.
+                Nenhum voluntário do TPL ativo. Cadastre em Voluntários para montar as duplas.
               </p>
               {aoIrParaPessoas ? (
                 <Botao
@@ -610,205 +595,83 @@ export default function TelaTpl({
             </div>
           ) : null}
 
-          {!ocorrencias.length ? (
-            <Vazio
-              icone={ListPlus}
-              titulo={
-                semEstrutura
-                  ? 'Sem períodos cadastrados. Monte a estrutura do TPL para começar.'
-                  : `Nenhum período em ${nomeMes(mes)} de ${ano}.`
-              }
-              acao={
-                semEstrutura ? (
-                  <Botao variante="primario" onClick={() => aoAbrirConfiguracao?.()}>
-                    <ListPlus className="size-4" aria-hidden="true" />
-                    Montar estrutura
-                  </Botao>
-                ) : undefined
-              }
-            />
-          ) : (
+          {ajustando ? (
             <div className="space-y-3">
-              {(() => {
-                const datas = [...new Set(ocorrencias.map((oc) => oc.iso))]
-                return datas.map((iso) => {
-                  const doDia = ocorrencias.filter((oc) => oc.iso === iso)
-                  const dia = Number(iso.slice(8, 10))
-                  const diaSemana = doDia[0]?.diaSemana ?? 0
-                  return (
-                    <article
-                      key={iso}
-                      className="overflow-hidden rounded-2xl bg-card shadow-sm"
-                    >
-                      <h3 className="bg-perigo px-4 py-2 text-sm font-bold text-white">
-                        {infoDia(diaSemana).nome} · {dia}/
-                        {String(mes + 1).padStart(2, '0')}
-                      </h3>
-                      <div className="divide-y divide-line">
-                        {doDia.map((oc) => {
-                          const ponto = dados.pontos.find(
-                            (p) => p.id === oc.periodo.pontoId,
-                          )
-                          const local = dados.locais.find(
-                            (l) => l.id === oc.periodo.localId,
-                          )
-                          const efetiva = efetivas[oc.key]
-                          const ids = efetiva?.ids ?? []
-                          const incompleta = ids.length < MINIMO_DUPLA
-                          return (
-                            <div key={oc.key} className="px-4 py-3">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm font-semibold text-ink">
-                                  {ponto?.nome ?? 'Ponto'}{' '}
-                                  <span className="font-normal text-muted">
-                                    · {turnoTexto(oc.periodo)}
-                                  </span>
-                                </p>
-                                <span className="flex flex-wrap items-center gap-1.5">
-                                  {local ? (
-                                    <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-bold text-ink-soft">
-                                      {local.nome}
-                                    </span>
-                                  ) : null}
-                                  {incompleta ? (
-                                    <span className="rounded-full bg-crimson-bg px-2.5 py-0.5 text-[11px] font-bold text-crimson">
-                                      dupla incompleta
-                                    </span>
-                                  ) : efetiva?.manual ? (
-                                    <span className="rounded-full bg-teal-tint px-2.5 py-0.5 text-[11px] font-bold text-teal">
-                                      manual
-                                    </span>
-                                  ) : null}
-                                </span>
-                              </div>
-                              <div className="mt-2 grid grid-cols-2 gap-2">
-                                {[0, 1].map((posicao) => {
-                                  const idAtual = ids[posicao] ?? ''
-                                  return (
-                                    <div key={posicao}>
-                                      <label
-                                        htmlFor={`tpl-${oc.key}-${posicao}`}
-                                        className="block text-[12px] font-semibold text-muted"
-                                      >
-                                        {posicao === 0
-                                          ? '1º participante'
-                                          : '2º participante'}
-                                      </label>
-                                      <Select
-                                        id={`tpl-${oc.key}-${posicao}`}
-                                        className="mt-0.5"
-                                        value={idAtual}
-                                        onChange={(e) =>
-                                          alterarDupla(
-                                            oc.key,
-                                            posicao as 0 | 1,
-                                            e.target.value,
-                                          )
-                                        }
-                                      >
-                                        <option value="">Sem participante</option>
-                                        {participantes
-                                          .filter((p) => p.ativo || p.id === idAtual)
-                                          .map((p) => (
-                                            <option key={p.id} value={p.id}>
-                                              {p.nome}
-                                            </option>
-                                          ))}
-                                      </Select>
-                                    </div>
-                                  )
-                                })}
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </article>
+              {dados.periodos.length ? (
+                dados.periodos
+                  .slice()
+                  .sort(
+                    (a, b) =>
+                      a.diaSemana - b.diaSemana ||
+                      a.inicio.localeCompare(b.inicio) ||
+                      a.id.localeCompare(b.id),
                   )
-                })
-              })()}
-            </div>
-          )}
-          </>
-        ) : (
-          <>
-            <CabecalhoDesignacao
-              ano={ano}
-              mes={mes}
-              aoMudarData={mudarPara}
-              status={status}
-              acoes={acoesMenu}
-              ocultarStatus
-            />
-
-            {falhaCarga ? (
-              <p className="flex items-center justify-between gap-2 rounded-xl bg-crimson-bg px-3 py-2 text-[13px] text-ink">
-                Não foi possível carregar os dados do setor.
-                <button
-                  type="button"
-                  className="font-bold text-crimson underline"
-                  onClick={() => setTentativa((t) => t + 1)}
-                >
-                  Tentar de novo
-                </button>
-              </p>
-            ) : null}
-
-            {carregado && semEstrutura ? (
-              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-crimson-bg px-3 py-2 text-[13px] text-ink">
-                <p className="min-w-0 flex-1">
-                  Cadastre pontos de apoio e períodos na configuração antes de montar a
-                  escala.
-                </p>
-                <Botao
-                  variante="fantasma"
-                  className="shrink-0 text-crimson"
-                  onClick={() => aoAbrirConfiguracao?.()}
-                >
-                  Abrir configuração
-                </Botao>
-              </div>
-            ) : carregado && semParticipantes ? (
-              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-crimson-bg px-3 py-2 text-[13px] text-ink">
-                <p className="min-w-0 flex-1">
-                  Nenhum voluntário do TPL ativo. Cadastre em Voluntários para montar as
-                  duplas.
-                </p>
-                {aoIrParaPessoas ? (
-                  <Botao
-                    variante="fantasma"
-                    className="shrink-0 text-crimson"
-                    onClick={aoIrParaPessoas}
-                  >
-                    Abrir Voluntários
-                  </Botao>
-                ) : null}
-              </div>
-            ) : null}
-
-            {!carregado ? (
-              <section
-                className="h-[15rem] animate-pulse rounded-2xl bg-card"
-                aria-hidden="true"
-              />
-            ) : !ocorrencias.length ? (
-              <Vazio
-                icone={ListPlus}
-                titulo={
-                  semEstrutura
-                    ? 'Sem períodos cadastrados. Monte a estrutura do TPL para começar.'
-                    : `Nenhum período em ${nomeMes(mes)} de ${ano}.`
-                }
-                acao={
-                  semEstrutura ? (
+                  .map((periodo) => {
+                    const ponto = dados.pontos.find((p) => p.id === periodo.pontoId)
+                    const local = dados.locais.find((l) => l.id === periodo.localId)
+                    return (
+                      <article key={periodo.id} className="rounded-2xl bg-card p-4 shadow-sm">
+                        <p className="text-sm font-semibold text-ink">
+                          {infoDia(periodo.diaSemana).nome} · {turnoTexto(periodo)}
+                        </p>
+                        <p className="mt-0.5 text-[13px] text-muted">
+                          Retirada: {ponto?.nome ?? 'Ponto'} · Local: {local?.nome ?? 'A definir'}
+                        </p>
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          {[0, 1].map((posicao) => {
+                            const idAtual =
+                              duplasRascunho[periodo.id]?.[posicao] ??
+                              periodo.dupla?.[posicao] ??
+                              ''
+                            return (
+                              <div key={posicao}>
+                                <label
+                                  htmlFor={`tpl-${periodo.id}-${posicao}`}
+                                  className="block text-[12px] font-semibold text-muted"
+                                >
+                                  {posicao === 0 ? '1º participante' : '2º participante'}
+                                </label>
+                                <Select
+                                  id={`tpl-${periodo.id}-${posicao}`}
+                                  className="mt-0.5"
+                                  value={idAtual}
+                                  onChange={(e) =>
+                                    alterarDupla(periodo.id, posicao as 0 | 1, e.target.value)
+                                  }
+                                >
+                                  <option value="">Sem participante</option>
+                                  {participantes
+                                    .filter((p) => p.ativo || p.id === idAtual)
+                                    .map((p) => (
+                                      <option key={p.id} value={p.id}>
+                                        {p.nome}
+                                      </option>
+                                    ))}
+                                </Select>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </article>
+                    )
+                  })
+              ) : (
+                <Vazio
+                  icone={ListPlus}
+                  titulo="Nenhum período cadastrado."
+                  acao={
                     <Botao variante="primario" onClick={() => aoAbrirConfiguracao?.()}>
                       <ListPlus className="size-4" aria-hidden="true" />
                       Montar estrutura
                     </Botao>
-                  ) : undefined
-                }
-              />
-            ) : destaque ? (
+                  }
+                />
+              )}
+            </div>
+          ) : !carregado ? (
+            <section className="h-[15rem] animate-pulse rounded-2xl bg-card" aria-hidden="true" />
+          ) : semEstrutura ? null : destaque ? (
+            <>
               <CardHeroTpl
                 rotulo={rotuloDestaque}
                 dia={diaDestaque}
@@ -818,51 +681,45 @@ export default function TelaTpl({
                 local={localDestaque}
                 nomes={nomesDestaque}
               />
-            ) : null}
-
-            {lista.length ? (
-              <section className="space-y-3">
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <h2 className="text-lg font-semibold text-ink">Próximos dias</h2>
-                    <span className="shrink-0 rounded-full bg-line px-2 py-0.5 text-[11px] font-bold text-ink-soft">
-                      {completas}/{ocorrencias.length} duplas
-                    </span>
+              {posteriores.length ? (
+                <section className="space-y-3">
+                  <h3 className="px-1 text-lg font-semibold text-ink">Próximas designações</h3>
+                  <div className="flex flex-col gap-2">
+                    {posteriores.map((oc) => {
+                      const ponto = dados.pontos.find((p) => p.id === oc.periodo.pontoId)
+                      const local = dados.locais.find((l) => l.id === oc.periodo.localId)
+                      return (
+                        <LinhaTpl
+                          key={oc.key}
+                          item={{
+                            key: oc.key,
+                            iso: oc.iso,
+                            diaSemana: oc.diaSemana,
+                            retirada: ponto?.nome ?? 'Ponto',
+                            turno: turnoTexto(oc.periodo),
+                            local: local?.nome ?? '',
+                            nomes: nomesDe(oc.periodo.dupla ?? []),
+                          }}
+                        />
+                      )
+                    })}
                   </div>
-                  <span
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${status.estilo}`}
-                    role="status"
-                  >
-                    <span className={`size-1.5 rounded-full ${status.ponto}`} aria-hidden="true" />
-                    {status.rotulo}
-                  </span>
-                </div>
+                </section>
+              ) : null}
+            </>
+          ) : (
+            <Vazio
+              icone={ListPlus}
+              titulo="Não há designações futuras configuradas."
+              acao={
+              <Botao variante="primario" onClick={abrirEditorDuplas}>
+                  Ajustar lista fixa
+                </Botao>
+              }
+            />
+          )}
 
-                <div className="flex flex-col gap-2">
-                  {lista.map((oc) => {
-                    const ponto = dados.pontos.find((p) => p.id === oc.periodo.pontoId)
-                    const local = dados.locais.find((l) => l.id === oc.periodo.localId)
-                    const nomes = nomesDe(efetivas[oc.key]?.ids ?? [])
-                    return (
-                      <LinhaTpl
-                        key={oc.key}
-                        item={{
-                          key: oc.key,
-                          iso: oc.iso,
-                          diaSemana: oc.diaSemana,
-                          retirada: ponto?.nome ?? 'Ponto',
-                          turno: turnoTexto(oc.periodo),
-                          local: local?.nome ?? '',
-                          nomes,
-                        }}
-                      />
-                    )
-                  })}
-                </div>
-              </section>
-            ) : null}
-          </>
-        )
+        </div>
       ) : (
         <div className="space-y-6">
           {falhaCarga ? (
@@ -972,7 +829,7 @@ export default function TelaTpl({
 
           <CartaoSecao
             titulo="Períodos e dias"
-            descricao="Dias da semana e turnos de cada ponto"
+            descricao="Dia, horário, ponto e dupla fixa de cada período"
             icone={RefreshCcw}
             quantidade={dados.periodos.length}
             aoNovo={novoPeriodo}
@@ -995,19 +852,24 @@ export default function TelaTpl({
                   const ponto = dados.pontos.find((x) => x.id === p.pontoId)
                   const local = dados.locais.find((x) => x.id === p.localId)
                   const rotuloPeriodo = `${infoDia(p.diaSemana).nome} ${turnoTexto(p)}`
+                  const dupla = (p.dupla ?? [])
+                    .map((id) => porId.get(id)?.nome)
+                    .filter((nome): nome is string => Boolean(nome))
                   return (
                     <li
                       key={p.id}
                       className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
                     >
                       <span className="min-w-0 text-sm text-ink">
-                        <span className="font-semibold">
-                          {infoDia(p.diaSemana).nome}
-                        </span>{' '}
-                        <span className="text-muted">
-                          {turnoTexto(p)} · Retirada:{' '}
-                          {ponto?.nome ?? 'Ponto removido'} · Local:{' '}
+                        <span className="block font-semibold">
+                          {infoDia(p.diaSemana).nome} · {turnoTexto(p)}
+                        </span>
+                        <span className="block text-muted">
+                          Retirada: {ponto?.nome ?? 'Ponto removido'} · Local:{' '}
                           {local?.nome ?? 'A definir'}
+                        </span>
+                        <span className={dupla.length ? 'block font-semibold text-teal' : 'block text-crimson'}>
+                          {dupla.length ? dupla.join(' / ') : 'Dupla não definida'}
                         </span>
                       </span>
                       <MenuKebab
@@ -1042,7 +904,27 @@ export default function TelaTpl({
         </Botao>
       ) : null}
 
-      {linhas.length ? (
+      {ajustando && !modoConfiguracao ? (
+        <BarraFixa>
+          <Botao
+            variante="secundario"
+            className="w-full px-3"
+            onClick={() => setAjustando(false)}
+          >
+            Cancelar
+          </Botao>
+          <Botao
+            variante="primario"
+            className="w-full px-3"
+            disabled={salvandoDuplas}
+            onClick={salvarDuplas}
+          >
+            {salvandoDuplas ? 'Salvando…' : 'Salvar lista'}
+          </Botao>
+        </BarraFixa>
+      ) : null}
+
+      {linhasFixas.length ? (
         <div
           className="fixed left-[-10000px] top-0 w-[760px] overflow-hidden"
           aria-hidden="true"
@@ -1050,44 +932,36 @@ export default function TelaTpl({
           <TplCard
             ref={cardRef}
             congregacao={congregacao}
-            mes={mes}
-            linhas={linhas}
+            linhas={linhasFixas}
           />
         </div>
       ) : null}
 
-      {/* Ver escala completa: todas as saídas do mês, sem o card de destaque. */}
       <Modal
         aberto={verCompletaAberto}
         aoFechar={() => setVerCompletaAberto(false)}
-        titulo="Escala completa"
-        descricao={`Todas as saídas de ${nomeMes(mes)} de ${ano}.`}
+        titulo="Lista fixa de designações"
+        descricao="Cada dupla se repete no período indicado."
       >
         <div className="space-y-2 px-5 pb-8 pt-2">
-          {ocorrencias.length ? (
-            ocorrencias.map((oc) => {
-              const ponto = dados.pontos.find((p) => p.id === oc.periodo.pontoId)
-              const local = dados.locais.find((l) => l.id === oc.periodo.localId)
-              return (
-                <LinhaTpl
-                  key={oc.key}
-                  item={{
-                    key: oc.key,
-                    iso: oc.iso,
-                    diaSemana: oc.diaSemana,
-                    retirada: ponto?.nome ?? 'Ponto',
-                    turno: turnoTexto(oc.periodo),
-                    local: local?.nome ?? '',
-                    nomes: nomesDe(efetivas[oc.key]?.ids ?? []),
-                  }}
-                />
-              )
-            })
-          ) : (
+          {linhasFixas.map((linha) => (
+            <article key={linha.id} className="rounded-xl bg-card p-4">
+              <p className="text-sm font-semibold text-ink">
+                {infoDia(linha.diaSemana).nome} · {linha.turno}
+              </p>
+              <p className="mt-1 text-[13px] text-muted">
+                Retirada: {linha.ponto} · Local: {linha.local || 'A definir'}
+              </p>
+              <p className={`mt-1 text-sm font-semibold ${linha.dupla.length ? 'text-teal' : 'text-crimson'}`}>
+                {linha.dupla.length ? linha.dupla.join(' / ') : 'Dupla não definida'}
+              </p>
+            </article>
+          ))}
+          {!linhasFixas.length ? (
             <p className="rounded-xl bg-card px-4 py-5 text-center text-sm text-muted">
-              Nenhuma saída neste mês.
+              Nenhum período cadastrado.
             </p>
-          )}
+          ) : null}
         </div>
       </Modal>
 
@@ -1234,6 +1108,45 @@ export default function TelaTpl({
                     Adicionar horário específico
                   </button>
                 )}
+                <fieldset>
+                  <legend className="mb-1.5 text-[13px] font-semibold text-ink">
+                    Dupla fixa
+                  </legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[0, 1].map((posicao) => {
+                      const idAtual = form.dupla[posicao]
+                      return (
+                        <div key={posicao}>
+                          <label
+                            htmlFor={`tpl-periodo-dupla-${posicao}`}
+                            className="block text-[12px] font-semibold text-muted"
+                          >
+                            {posicao === 0 ? '1º participante' : '2º participante'}
+                          </label>
+                          <Select
+                            id={`tpl-periodo-dupla-${posicao}`}
+                            className="mt-0.5"
+                            value={idAtual}
+                            onChange={(e) => {
+                              const dupla: [string, string] = [...form.dupla]
+                              dupla[posicao] = e.target.value
+                              setForm({ ...form, dupla })
+                            }}
+                          >
+                            <option value="">Sem participante</option>
+                            {participantes
+                              .filter((p) => p.ativo || p.id === idAtual)
+                              .map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.nome}
+                                </option>
+                              ))}
+                          </Select>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </fieldset>
               </>
             )}
 
@@ -1268,15 +1181,6 @@ export default function TelaTpl({
         aoConfirmar={excluirConfirmado}
       />
 
-      {/* Confirmação de limpeza da escala */}
-      <PopConfirm
-        aberto={confirmandoLimpeza}
-        aoFechar={() => setConfirmandoLimpeza(false)}
-        titulo="Limpar escala do mês?"
-        descricao={`A escala de ${nomeMes(mes)} de ${ano} será apagada. As duplas manuais deste mês serão removidas.`}
-        confirmarRotulo="Limpar"
-        aoConfirmar={limparEscala}
-      />
     </div>
   )
 }

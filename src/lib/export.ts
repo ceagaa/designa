@@ -15,6 +15,16 @@ function nomeArquivo(chave: string, prefixo = 'designacao'): string {
   return `${prefixo}-${nomeMes(mes).toLowerCase()}-${ano}`
 }
 
+function nomeArquivoSeguro(nome: string): string {
+  const caracteresSeguros = Array.from(nome, (caractere) =>
+    caractere.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(caractere) ? ' ' : caractere,
+  ).join('')
+  return caracteresSeguros
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[. ]+$/, '')
+}
+
 /** Renderiza o card da escala exatamente como está na tela. */
 export async function capturarNo(no: AlvoCaptura | null): Promise<HTMLCanvasElement> {
   if (!no) throw new Error('Card da escala não encontrado.')
@@ -63,6 +73,7 @@ export async function baixarPdf(
   alvo: AlvoCaptura | null,
   chave: string,
   prefixo?: string,
+  nomePersonalizado?: string,
 ): Promise<HTMLCanvasElement> {
   const canvas = alvo instanceof HTMLCanvasElement ? alvo : await capturarNo(alvo)
   const { jsPDF } = await import('jspdf')
@@ -86,7 +97,10 @@ export async function baixarPdf(
   const y = (alturaPag - altura) / 2
   pdf.addImage(dados, 'JPEG', x, y, largura, altura)
 
-  pdf.save(`${nomeArquivo(chave, prefixo)}.pdf`)
+  const nome = nomePersonalizado
+    ? nomeArquivoSeguro(nomePersonalizado) || nomeArquivo(chave, prefixo)
+    : nomeArquivo(chave, prefixo)
+  pdf.save(`${nome}.pdf`)
   return canvas
 }
 

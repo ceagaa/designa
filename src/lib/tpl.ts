@@ -1,11 +1,10 @@
-import type { DadosTpl, PeriodoTpl, RegistroTpl } from './dominio'
+import type { DadosTpl, PeriodoTpl } from './dominio'
 import { MINIMO_DUPLA } from './dominio'
-import { chaveMes } from './datas'
 
 /** Título do cartão TPL. */
 export const TITULO_TPL = 'Testemunho Público Local'
 
-/** Slot de um período em uma data (chave única dentro do mês). */
+/** Slot de um período em uma data, usado apenas para identificar ocorrências. */
 export function slotTpl(iso: string, periodoId: string): string {
   return `${iso}_${periodoId}`
 }
@@ -50,7 +49,7 @@ export function diaTexto(diaSemana: number): string {
   return DIAS_TPL[diaSemana] ?? 'Dia'
 }
 
-/** Ocorrências do mês: cada data em que um período cai (dia da semana bate). */
+/** Uma ocorrência futura de um período recorrente. */
 export interface OcorrenciaTpl {
   key: string
   iso: string
@@ -59,55 +58,126 @@ export interface OcorrenciaTpl {
   periodo: PeriodoTpl
 }
 
-export function ocorrenciasTpl(ano: number, mes: number, periodos: PeriodoTpl[]): OcorrenciaTpl[] {
-  const totalDias = new Date(ano, mes + 1, 0).getDate()
-  const ativos = periodos.filter((p) => p && p.pontoId && Number.isInteger(Number(p.diaSemana)))
-  const lista: OcorrenciaTpl[] = []
-
-  for (let dia = 1; dia <= totalDias; dia += 1) {
-    const data = new Date(ano, mes, dia)
-    const diaSemana = data.getDay()
-    const doDia = ativos.filter((p) => Number(p.diaSemana) === diaSemana)
-    if (!doDia.length) continue
-    const iso = `${ano}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
-    for (const periodo of doDia) {
-      lista.push({ key: slotTpl(iso, periodo.id), iso, dia, diaSemana, periodo })
-    }
-  }
-
-  return lista.sort(
-    (a, b) =>
-      a.iso.localeCompare(b.iso) ||
-      a.periodo.inicio.localeCompare(b.periodo.inicio) ||
-      a.periodo.id.localeCompare(b.periodo.id),
-  )
+function isoLocal(data: Date): string {
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`
 }
 
-function normalizarRegistro(bruto: unknown): RegistroTpl {
-  if (!bruto || typeof bruto !== 'object') return { auto: {}, manuais: {} }
-  const reg = bruto as RegistroTpl
-  const mapa = (valor: unknown): Record<string, string[]> => {
-    if (!valor || typeof valor !== 'object') return {}
-    const saida: Record<string, string[]> = {}
-    for (const [chave, lista] of Object.entries(valor as Record<string, unknown>)) {
-      if (Array.isArray(lista)) saida[chave] = lista.filter((x) => typeof x === 'string')
+function dataHoraLocal(iso: string, hora: string): Date {
+  return new Date(`${iso}T${hora}:00`)
+}
+
+function minutosDoDia(hora: string): number | null {
+  const partes = hora.match(/^(\d{2}):(\d{2})$/)
+  if (!partes) return null
+  const horas = Number(partes[1])
+  const minutos = Number(partes[2])
+  if (horas > 23 || minutos > 59) return null
+  return horas * 60 + minutos
+}
+
+/** Próximas ocorrências ativas, incluindo a de hoje enquanto ainda acontece. */
+export function proximasOcorrenciasTpl(
+  periodos: PeriodoTpl[],
+  agora = new Date(),
+  limite = 9,
+): OcorrenciaTpl[] {
+  if (limite <= 0) return []
+
+  const primeiroDia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate())
+  const lista: OcorrenciaTpl[] = []
+
+  for (let deslocamento = 0; deslocamento < 370 && lista.length < limite * 2; deslocamento += 1) {
+    const data = new Date(primeiroDia)
+    data.setDate(primeiroDia.getDate() + deslocamento)
+    const iso = isoLocal(data)
+    for (const periodo of periodos) {
+      if (Number(periodo.diaSemana) !== data.getDay()) continue
+      const inicioMinutos = minutosDoDia(periodo.inicio)
+      const fimMinutos = minutosDoDia(periodo.fim)
+      if (inicioMinutos === null || fimMinutos === null || fimMinutos <= inicioMinutos) continue
+      if (dataHoraLocal(iso, periodo.fim).getTime() < agora.getTime()) continue
+      lista.push({
+        key: slotTpl(iso, periodo.id),
+        iso,
+        dia: data.getDate(),
+        diaSemana: data.getDay(),
+        periodo,
+      })
     }
-    return saida
   }
-  return { auto: mapa(reg.auto), manuais: mapa(reg.manuais), geradoEm: reg.geradoEm }
+
+  return lista
+    .sort(
+      (a, b) =>
+        dataHoraLocal(a.iso, a.periodo.inicio).getTime() -
+          dataHoraLocal(b.iso, b.periodo.inicio).getTime() ||
+        a.periodo.id.localeCompare(b.periodo.id),
+    )
+    .slice(0, limite)
+}
+
+function normalizarDupla(bruta: unknown): string[] {
+  if (!Array.isArray(bruta)) return []
+  const ids = bruta.filter((id): id is string => typeof id === 'string').slice(0, 2)
+  return ids[0] && ids[0] === ids[1] ? [ids[0], ''] : ids
+}
+
+function duplaMaisRecentePorPeriodo(escalas: unknown, periodos: PeriodoTpl[]): Map<string, string[]> {
+  const saida = new Map<string, string[]>()
+  if (!escalas || typeof escalas !== 'object') return saida
+
+  const registros = Object.values(escalas as Record<string, unknown>).filter(
+    (registro): registro is Record<string, unknown> =>
+      Boolean(registro) && typeof registro === 'object' && !Array.isArray(registro),
+  )
+
+  for (const periodo of periodos) {
+    const candidatas: Array<{ iso: string; dupla: string[] }> = []
+    for (const registro of registros) {
+      const auto =
+        registro.auto && typeof registro.auto === 'object'
+          ? (registro.auto as Record<string, unknown>)
+          : {}
+      const manuais =
+        registro.manuais && typeof registro.manuais === 'object'
+          ? (registro.manuais as Record<string, unknown>)
+          : {}
+      const chaves = new Set([...Object.keys(auto), ...Object.keys(manuais)])
+      for (const chave of chaves) {
+        if (!chave.endsWith(`_${periodo.id}`)) continue
+        const iso = chave.slice(0, 10)
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue
+        const dupla = normalizarDupla(manuais[chave] ?? auto[chave])
+        if (dupla.some(Boolean)) candidatas.push({ iso, dupla })
+      }
+    }
+    candidatas.sort((a, b) => b.iso.localeCompare(a.iso))
+    if (candidatas[0]) saida.set(periodo.id, candidatas[0].dupla)
+  }
+  return saida
+}
+
+export function tplTemMigracaoLegada(bruto: unknown): boolean {
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return false
+  const dados = bruto as { versao?: unknown; escalas?: unknown }
+  return (
+    dados.versao !== 2 &&
+    Boolean(dados.escalas) &&
+    typeof dados.escalas === 'object' &&
+    Object.keys(dados.escalas as object).length > 0
+  )
 }
 
 export function normalizarDadosTpl(bruto: unknown): DadosTpl {
   const base: DadosTpl = {
-    versao: 1,
+    versao: 2,
     pontos: [],
     locais: [],
     periodos: [],
     participantes: [],
-    escalas: {},
   }
   if (!bruto || typeof bruto !== 'object') return base
-  const dados = bruto as Partial<DadosTpl>
+  const dados = bruto as Partial<DadosTpl> & { escalas?: unknown }
 
   const pontos = Array.isArray(dados.pontos)
     ? dados.pontos
@@ -122,7 +192,7 @@ export function normalizarDadosTpl(bruto: unknown): DadosTpl {
         .map((local) => ({ id: local.id, nome: local.nome }))
     : []
   const locaisIds = new Set(locais.map((local) => local.id))
-  const periodos = Array.isArray(dados.periodos)
+  const periodosBrutos = Array.isArray(dados.periodos)
     ? dados.periodos
         .filter(
           (p) =>
@@ -130,6 +200,8 @@ export function normalizarDadosTpl(bruto: unknown): DadosTpl {
             typeof p.id === 'string' &&
             pontosIds.has(p.pontoId) &&
             Number.isInteger(Number(p.diaSemana)) &&
+            Number(p.diaSemana) >= 0 &&
+            Number(p.diaSemana) <= 6 &&
             typeof p.inicio === 'string' &&
             typeof p.fim === 'string',
         )
@@ -141,8 +213,14 @@ export function normalizarDadosTpl(bruto: unknown): DadosTpl {
           diaSemana: Number(p.diaSemana),
           inicio: p.inicio,
           fim: p.fim,
+          dupla: normalizarDupla(p.dupla),
         }))
     : []
+  const legadas = duplaMaisRecentePorPeriodo(dados.escalas, periodosBrutos)
+  const periodos = periodosBrutos.map((periodo) => ({
+    ...periodo,
+    dupla: periodo.dupla.length ? periodo.dupla : (legadas.get(periodo.id) ?? []),
+  }))
 
   const participantes = Array.isArray(dados.participantes)
     ? dados.participantes
@@ -155,58 +233,7 @@ export function normalizarDadosTpl(bruto: unknown): DadosTpl {
         }))
     : []
 
-  const escalas: Record<string, RegistroTpl> = {}
-  if (dados.escalas && typeof dados.escalas === 'object') {
-    for (const [chave, reg] of Object.entries(dados.escalas)) {
-      escalas[chave] = normalizarRegistro(reg)
-    }
-  }
-
-  return { versao: 1, pontos, locais, periodos, participantes, escalas }
-}
-
-export function registroTplDe(dados: DadosTpl, chave: string): RegistroTpl {
-  return normalizarRegistro(dados.escalas[chave])
-}
-
-/**
- * Meses que fazem sentido mostrar na escala pública do TPL: o mês atual, o
- * seguinte e qualquer mês que já tenha designações salvas.
- */
-export function mesesTpl(dados: DadosTpl): string[] {
-  const agora = new Date()
-  const atual = chaveMes(agora.getFullYear(), agora.getMonth())
-  const proximo = chaveMes(
-    agora.getMonth() === 11 ? agora.getFullYear() + 1 : agora.getFullYear(),
-    agora.getMonth() === 11 ? 0 : agora.getMonth() + 1,
-  )
-  const comDesignacoes = Object.entries(dados.escalas)
-    .filter(([, registro]) => {
-      const reg = normalizarRegistro(registro)
-      return Boolean(reg.geradoEm) ||
-        Object.keys(reg.auto ?? {}).length > 0 ||
-        Object.keys(reg.manuais ?? {}).length > 0
-    })
-    .map(([chave]) => chave)
-  return [...new Set([atual, proximo, ...comDesignacoes])].sort()
-}
-
-export interface DuplaEfetiva {
-  ids: string[]
-  /** Veio do ajuste manual (vence a sugestão automática). */
-  manual: boolean
-}
-
-/** Duplas efetivas do mês (automáticas + manuais vencem). */
-export function efetivasTpl(registro: RegistroTpl): Record<string, DuplaEfetiva> {
-  const saida: Record<string, DuplaEfetiva> = {}
-  for (const [chave, ids] of Object.entries(registro.auto ?? {})) {
-    saida[chave] = { ids, manual: false }
-  }
-  for (const [chave, ids] of Object.entries(registro.manuais ?? {})) {
-    saida[chave] = { ids, manual: true }
-  }
-  return saida
+  return { versao: 2, pontos, locais, periodos, participantes }
 }
 
 /** Remove telefone e qualquer dado que não deva ir à rota pública do TPL. */
@@ -229,45 +256,40 @@ export interface LinhaTpl {
   incompleta: boolean
 }
 
-export interface FiltroTpl {
-  iso?: string
-  pontoId?: string
+export interface LinhaFixaTpl {
+  id: string
+  diaSemana: number
+  ponto: string
+  local: string
+  turno: string
+  dupla: string[]
+  incompleta: boolean
 }
 
-/**
- * Linhas do mês (ou do recorte do filtro) para o cartão de impressão.
- * Devolve [] quando não há duplas atribuídas no mês.
- */
-export function linhasTplPara(
-  dados: DadosTpl,
-  ano: number,
-  mes: number,
-  filtro?: FiltroTpl,
-): LinhaTpl[] {
-  const chave = chaveMes(ano, mes)
-  const registro = registroTplDe(dados, chave)
-  const efetivas = efetivasTpl(registro)
+/** Lista da escala fixa, uma linha por período recorrente. */
+export function linhasFixasTplPara(dados: DadosTpl): LinhaFixaTpl[] {
   const porPonto = new Map(dados.pontos.map((p) => [p.id, p.nome]))
   const porLocal = new Map(dados.locais.map((local) => [local.id, local.nome]))
   const porParticipante = new Map(dados.participantes.map((p) => [p.id, p.nome]))
 
-  const linhas: LinhaTpl[] = []
-  for (const oc of ocorrenciasTpl(ano, mes, dados.periodos)) {
-    if (filtro?.iso && oc.iso !== filtro.iso) continue
-    if (filtro?.pontoId && oc.periodo.pontoId !== filtro.pontoId) continue
-    const efetiva = efetivas[oc.key]
-    const ids = efetiva?.ids ?? []
-    const dupla = ids.map((id) => porParticipante.get(id) ?? '').filter(Boolean)
-    linhas.push({
-      iso: oc.iso,
-      dia: oc.dia,
-      diaSemana: oc.diaSemana,
-      ponto: porPonto.get(oc.periodo.pontoId) ?? 'Ponto',
-      local: porLocal.get(oc.periodo.localId ?? '') ?? '',
-      turno: turnoTexto(oc.periodo),
-      dupla,
-      incompleta: ids.length < MINIMO_DUPLA || dupla.length !== ids.length,
+  return [...dados.periodos]
+    .sort(
+      (a, b) =>
+        a.diaSemana - b.diaSemana ||
+        a.inicio.localeCompare(b.inicio) ||
+        a.id.localeCompare(b.id),
+    )
+    .map((periodo) => {
+      const ids = periodo.dupla ?? []
+      const dupla = ids.map((id) => porParticipante.get(id) ?? '').filter(Boolean)
+      return {
+        id: periodo.id,
+        diaSemana: periodo.diaSemana,
+        ponto: porPonto.get(periodo.pontoId) ?? 'Ponto',
+        local: porLocal.get(periodo.localId ?? '') ?? '',
+        turno: turnoTexto(periodo),
+        dupla,
+        incompleta: ids.filter(Boolean).length < MINIMO_DUPLA || dupla.length !== ids.filter(Boolean).length,
+      }
     })
-  }
-  return linhas
 }

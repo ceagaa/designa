@@ -18,7 +18,7 @@ export interface AcaoMenu {
   icone: ReactNode
   cor: string
   titulo: string
-  texto: string
+  texto?: string
   onClick: () => void
   desabilitado?: boolean
 }
@@ -30,6 +30,8 @@ function ItemMenu({
   acao: AcaoMenu
   aoFecharMenu: () => void
 }) {
+const temDescricao = Boolean(acao.texto)
+
   return (
     <button
       type="button"
@@ -39,19 +41,67 @@ function ItemMenu({
         aoFecharMenu()
         acao.onClick()
       }}
-      className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+      className={`flex w-full ${temDescricao ? 'items-start' : 'items-center'} gap-3 px-4 py-3 text-left transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50`}
     >
       <span
-        className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${acao.cor}`}
+        className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${temDescricao ? 'mt-0.5' : ''} ${acao.cor}`}
         aria-hidden="true"
       >
         {acao.icone}
       </span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-ink">{acao.titulo}</span>
-        <span className="block text-[12px] leading-snug text-muted">{acao.texto}</span>
+        {acao.texto ? (
+          <span className="block text-[12px] leading-snug text-muted">{acao.texto}</span>
+        ) : null}
       </span>
     </button>
+  )
+}
+
+export function MenuAcoesDesignacao({
+  rotulo = 'Ações da designação',
+  acoes,
+}: {
+  rotulo?: string
+  acoes: AcaoMenu[]
+}) {
+  const [menuAberto, setMenuAberto] = useState(false)
+
+  return (
+    <div className="relative flex shrink-0 items-center gap-1.5">
+      <button
+        type="button"
+        aria-label={rotulo}
+        aria-haspopup="menu"
+        aria-expanded={menuAberto}
+        onClick={() => setMenuAberto((aberto) => !aberto)}
+        className="flex size-9 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-canvas hover:text-ink"
+      >
+        <MoreVertical className="size-5" aria-hidden="true" />
+      </button>
+
+      {menuAberto ? (
+        <>
+          <button
+            type="button"
+            aria-label="Fechar menu"
+            tabIndex={-1}
+            onClick={() => setMenuAberto(false)}
+            className="fixed inset-0 z-40 cursor-default"
+          />
+          <div
+            role="menu"
+            aria-label={rotulo}
+            className="absolute right-0 top-full z-50 mt-1.5 w-[17rem] divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card py-0.5 shadow-xl"
+          >
+            {acoes.map((acao, i) => (
+              <ItemMenu key={i} acao={acao} aoFecharMenu={() => setMenuAberto(false)} />
+            ))}
+          </div>
+        </>
+      ) : null}
+    </div>
   )
 }
 
@@ -73,8 +123,6 @@ export function CabecalhoDesignacao({
   /** Esconde o chip de status (o status passa a aparecer junto da lista). */
   ocultarStatus?: boolean
 }) {
-  const [menuAberto, setMenuAberto] = useState(false)
-
   return (
     <header className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 flex-1 items-center gap-1 rounded-xl bg-card p-1 shadow-sm">
@@ -99,7 +147,7 @@ export function CabecalhoDesignacao({
         </button>
       </div>
 
-      <div className="relative flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         {!ocultarStatus ? (
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${status.estilo}`}
@@ -109,37 +157,7 @@ export function CabecalhoDesignacao({
             {status.rotulo}
           </span>
         ) : null}
-        <button
-          type="button"
-          aria-label={rotuloMenu}
-          aria-haspopup="menu"
-          aria-expanded={menuAberto}
-          onClick={() => setMenuAberto((aberto) => !aberto)}
-          className="flex size-9 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-canvas hover:text-ink"
-        >
-          <MoreVertical className="size-5" aria-hidden="true" />
-        </button>
-
-        {menuAberto ? (
-          <>
-            <button
-              type="button"
-              aria-label="Fechar menu"
-              tabIndex={-1}
-              onClick={() => setMenuAberto(false)}
-              className="fixed inset-0 z-40 cursor-default"
-            />
-            <div
-              role="menu"
-              aria-label={rotuloMenu}
-              className="absolute right-0 top-full z-50 mt-1.5 w-[17rem] divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card py-0.5 shadow-xl"
-            >
-              {acoes.map((acao, i) => (
-                <ItemMenu key={i} acao={acao} aoFecharMenu={() => setMenuAberto(false)} />
-              ))}
-            </div>
-          </>
-        ) : null}
+        <MenuAcoesDesignacao rotulo={rotuloMenu} acoes={acoes} />
       </div>
     </header>
   )

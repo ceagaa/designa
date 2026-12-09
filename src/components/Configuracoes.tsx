@@ -42,7 +42,7 @@ import { iniciais } from '../lib/utilitarios'
 const DESCRICAO_SETOR: Record<SetorId, string> = {
   CAMPO: 'Designação, voluntários e locais',
   AUDIO_VIDEO: 'Designações e escala AVI',
-  TPL: 'Estrutura e escala manual do TPL',
+  TPL: 'Estrutura e lista fixa do TPL',
 }
 
 function dataCurta(iso: string): string {

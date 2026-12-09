@@ -279,6 +279,10 @@ try {
   await novaPessoa('Marcos Teste', true)
   ck('voluntários: 2 fichas criadas', (await page.locator('article:has-text("Marcos Teste")').count()) > 0)
   ck('voluntários: quadro com 2 pessoas', (await page.locator('text=2 voluntários').count()) > 0)
+  ck(
+    'voluntários: quadro sem filtros por departamento',
+    (await page.getByRole('group', { name: 'Filtrar voluntários por departamento' }).count()) === 0,
+  )
   ck('voluntários: departamento Campo visível', (await page.locator('article:has-text("Carlos Teste"):has-text("Campo")').count()) > 0)
   ck('voluntários: lista com selo Disponível', (await page.locator('article:has-text("Carlos Teste"):has-text("Disponível")').count()) > 0)
   ck('voluntários: lista sem campos extras', (await page.locator('article:has-text("Carlos Teste") select, article:has-text("Carlos Teste") button[aria-pressed]').count()) === 0)
@@ -828,7 +832,7 @@ try {
   await shot('11-avi')
   await shotCard('avi')
 
-  // ---------- 12) TPL: voluntários + estrutura + escala manual + PDF ----------
+  // ---------- 12) TPL: voluntários + estrutura fixa + migração + PDF ----------
   await page.getByRole('button', { name: 'Voluntários', exact: true }).click()
   await page.waitForSelector('text=Quadro de voluntários', { timeout: 15000 })
   async function novoVoluntarioTpl(nome, verificar = false) {
@@ -908,53 +912,151 @@ try {
   )
   await shot('13-tpl-estrutura')
 
+  const migracaoTpl = await page.evaluate(async () => {
+    const pin = localStorage.getItem('dirigentes:pin') ?? ''
+    const headers = { 'x-app-pin': pin }
+    const resposta = await fetch('/api/setor/TPL', { credentials: 'include', headers })
+    if (!resposta.ok) return { ok: false, status: resposta.status }
+    const { dados, dirigentes } = await resposta.json()
+    const periodo = dados.periodos.find((p) => p.diaSemana === 5)
+    const ana = dirigentes.find((p) => p.nome === 'Ana TPL')
+    const beto = dirigentes.find((p) => p.nome === 'Beto TPL')
+    if (!periodo || !ana || !beto) return { ok: false, status: 0 }
+    const periodos = dados.periodos.map(({ dupla: _dupla, ...p }) => p)
+    const legado = {
+      ...dados,
+      versao: 1,
+      periodos,
+      escalas: {
+        '2025-1': { manuais: { [`2025-01-03_${periodo.id}`]: [ana.id, beto.id] } },
+        '2025-2': { manuais: { [`2025-02-07_${periodo.id}`]: [beto.id, ana.id] } },
+      },
+    }
+    const gravada = await fetch('/api/setor/TPL', {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ dados: legado }),
+    })
+    return { ok: gravada.ok, status: gravada.status }
+  })
+  ck('tpl: fixture de migração mensal criado', migracaoTpl.ok, String(migracaoTpl.status))
+
   await page.getByRole('button', { name: 'Designações', exact: true }).click()
   await page.click('button:has-text("Testemunho Público Local")')
-  await page.waitForSelector('button[aria-label="Ações da designação"]', { timeout: 15000 })
-  // Mesma espera ativa do AVI: não troque de mês com o setor ainda carregando.
+  await page.getByRole('button', { name: 'Ações da lista fixa' }).waitFor({ timeout: 15000 })
   await page.waitForSelector('section.h-\\[15rem\\]', { state: 'hidden', timeout: 20000 })
-  let temHeroTpl =
-    (await page.locator('text=/Próxima designação|Primeira designação/').count()) > 0
-  if (!temHeroTpl) {
-    // Sem saídas restantes no mês corrente: o mês seguinte sempre tem destaque.
-    await page.click('button[aria-label="Próximo mês"]')
-    await page.waitForSelector('section.h-\\[15rem\\]', { state: 'hidden', timeout: 20000 })
-    temHeroTpl =
-      (await page.locator('text=/Próxima designação|Primeira designação/').count()) > 0
-  }
-  ck('tpl: resumo com hero de designação', temHeroTpl)
+  ck('tpl: apresenta confirmação da migração antiga', (await page.getByRole('button', { name: 'Confirmar migração' }).count()) === 1)
+  ck(
+    'tpl: resumo mostra designação de hoje ou próxima',
+    (await page.locator('text=/Designação de hoje|Próxima designação/').count()) > 0,
+  )
+  ck('tpl: não há navegação mensal', (await page.locator('button[aria-label="Próximo mês"]').count()) === 0)
+  ck(
+    'tpl: dupla fixa aparece na ocorrência',
+    (await page.locator('text=/Beto TPL.*Ana TPL/').count()) > 0,
+  )
   ck('tpl: sem link público na tela', (await page.locator('text=/Link público/').count()) === 0)
+  await page.getByRole('button', { name: 'Confirmar migração' }).click()
+  await page.waitForSelector('text=/Confirmar migração/', { state: 'hidden', timeout: 15000 })
+  await page.getByRole('button', { name: 'Ações da lista fixa' }).click()
   ck(
-    'tpl: sem barra fixa Ajustar/PDF/Link',
-    (await page.locator('button:text-is("Ajustar"), button:text-is("PDF"), button:text-is("Link")').count()) === 0,
+    'tpl: menu de ações contém as quatro opções',
+    (await page.getByRole('menuitem', { name: 'Visualizar designação' }).count()) === 1 &&
+      (await page.getByRole('menuitem', { name: 'Baixar PDF' }).count()) === 1 &&
+      (await page.getByRole('menuitem', { name: 'Compartilhar designação' }).count()) === 1 &&
+      (await page.getByRole('menuitem', { name: 'Ajustar designação' }).count()) === 1,
   )
+  await page.getByRole('menuitem', { name: 'Visualizar designação' }).click()
+  await page.waitForSelector('#modal-titulo', { timeout: 10000 })
   ck(
-    'tpl: sem botão solto Ver escala completa',
-    (await page.locator('button:text-is("Ver escala completa")').count()) === 0,
+    'tpl: lista completa exibe a dupla fixa',
+    (await page.locator('[role=dialog]:has-text("Ana TPL"):has-text("Beto TPL")').count()) > 0,
   )
-  await abrirMenuAcoes()
-  ck(
-    'tpl: menu ⋮ com ver escala, ajustar, limpar, PDF e link',
-    (await page.locator('[role=menu] button:has-text("Ver escala completa")').count()) > 0 &&
-      (await page.locator('[role=menu] button:has-text("Ajustar escala")').count()) > 0 &&
-      (await page.locator('[role=menu] button:has-text("Limpar designação")').count()) > 0 &&
-      (await page.locator('[role=menu] button:has-text("Baixar PDF")').count()) > 0 &&
-      (await page.locator('[role=menu] button:has-text("Compartilhar link")').count()) > 0,
-  )
-  await fecharMenuAcoes()
-  await verificarEscalaCompleta('tpl')
-  await acaoMenu('Ajustar escala')
+  await page.locator('[role=dialog] button[aria-label="Fechar"]').click()
+  await page.getByRole('button', { name: 'Ações da lista fixa' }).click()
+  await page.getByRole('menuitem', { name: 'Ajustar designação' }).click()
   const selectsTpl = page.locator('select[id^="tpl-"]')
   await selectsTpl.first().waitFor({ timeout: 15000 })
   ck('tpl: sem abas Escala/Estrutura', (await page.getByRole('tab').count()) === 0)
-  await selectsTpl.first().selectOption({ label: 'Ana TPL' })
-  await selectsTpl.nth(1).selectOption({ label: 'Beto TPL' })
-  ck('tpl: dupla manual atribuída', (await page.locator('text=manual').count()) > 0)
+  const layoutAcoesTpl = await page.evaluate(() => {
+    const botoes = Array.from(document.querySelectorAll('button'))
+    const cancelar = botoes.find((botao) => botao.textContent?.trim() === 'Cancelar')
+    const salvar = botoes.find((botao) => botao.textContent?.trim() === 'Salvar lista')
+    const rodape = cancelar?.parentElement?.parentElement
+    const navegacao = document.querySelector('nav[aria-label="Navegação principal"]')
+    if (!cancelar || !salvar || !rodape || !navegacao) return null
+    const cancelarRect = cancelar.getBoundingClientRect()
+    const salvarRect = salvar.getBoundingClientRect()
+    return {
+      fixo: getComputedStyle(rodape).position === 'fixed',
+      mesmaLinha: Math.abs(cancelarRect.top - salvarRect.top) < 1,
+      largurasIguais: Math.abs(cancelarRect.width - salvarRect.width) < 1,
+      acimaDaNavegacao: rodape.getBoundingClientRect().bottom <= navegacao.getBoundingClientRect().top + 1,
+    }
+  })
   ck(
-    'tpl: editor sem botões PDF/Link',
-    (await page.locator('button:has-text("Baixar PDF"), button:has-text("Compartilhar link")').count()) === 0,
+    'tpl: cancelar e salvar ficam distribuídos no rodapé acima da navegação',
+    Boolean(
+      layoutAcoesTpl?.fixo &&
+        layoutAcoesTpl.mesmaLinha &&
+        layoutAcoesTpl.largurasIguais &&
+        layoutAcoesTpl.acimaDaNavegacao,
+    ),
+    JSON.stringify(layoutAcoesTpl),
   )
-  await baixarPdfDoResumo('TPL', 'select[id^="tpl-"]')
+  ck(
+    'tpl: editor por período mantém a dupla fixa',
+    (await selectsTpl.nth(0).locator('option:checked').innerText()) === 'Beto TPL' &&
+      (await selectsTpl.nth(1).locator('option:checked').innerText()) === 'Ana TPL',
+  )
+  ck(
+    'tpl: editor não tem ações de calendário/PDF',
+    (await page.locator('button:has-text("Baixar PDF"), button:has-text("Compartilhar designação")').count()) === 0,
+  )
+  await selectsTpl.first().selectOption({ label: 'Sem participante' })
+  await page.getByRole('button', { name: 'Salvar lista' }).click()
+  await page.getByRole('button', { name: 'Ações da lista fixa' }).waitFor({ timeout: 15000 })
+  const duplaAjustada = await page.evaluate(async () => {
+    const pin = localStorage.getItem('dirigentes:pin') ?? ''
+    const resposta = await fetch('/api/setor/TPL', {
+      credentials: 'include',
+      headers: { 'x-app-pin': pin },
+    })
+    const { dados, dirigentes } = await resposta.json()
+    const periodo = dados.periodos.find((p) => p.diaSemana === 5)
+    return periodo.dupla.map((id) => dirigentes.find((p) => p.id === id)?.nome ?? '')
+  })
+  ck('tpl: alteração do período salva na lista fixa', duplaAjustada.join('|') === '|Ana TPL')
+  await page.getByRole('button', { name: 'Ações da lista fixa' }).click()
+  await page.getByRole('menuitem', { name: 'Ajustar designação' }).click()
+  await page.locator('select[id^="tpl-"]').first().selectOption({ label: 'Beto TPL' })
+  await page.getByRole('button', { name: 'Salvar lista' }).click()
+  await page.getByRole('button', { name: 'Ações da lista fixa' }).waitFor({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Ações da lista fixa' }).click()
+  const dlTpl = page.waitForEvent('download', { timeout: 30000 }).catch(() => null)
+  await page.getByRole('menuitem', { name: 'Baixar PDF' }).click()
+  const arquivoTpl = await dlTpl
+  ck(
+    'tpl: PDF recebe nome da congregação',
+    Boolean(arquivoTpl && arquivoTpl.suggestedFilename() === `TPL ${CONG_TESTE}.pdf`),
+    arquivoTpl?.suggestedFilename(),
+  )
+  await page.evaluate(() => {
+    window.__whatsappUrl = ''
+    window.open = (url) => {
+      window.__whatsappUrl = String(url)
+      return null
+    }
+  })
+  await page.getByRole('button', { name: 'Ações da lista fixa' }).click()
+  await page.getByRole('menuitem', { name: 'Compartilhar designação' }).click()
+  const whatsappUrl = await page.evaluate(() => window.__whatsappUrl)
+  ck(
+    'tpl: compartilhar designação abre WhatsApp com link público',
+    /^https:\/\/wa\.me\/\?text=/.test(whatsappUrl) &&
+      decodeURIComponent(whatsappUrl).includes('/tpl/'),
+  )
   await shot('14-tpl')
   await shotCard('tpl')
 
@@ -1084,6 +1186,7 @@ try {
     await page.goto(`${BASE}/escala/${encodeURIComponent(slug)}/TPL`, { waitUntil: 'networkidle', timeout: 30000 })
     await page.waitForSelector('text=/Próxima designação|Primeira designação|próximas designações|Ainda não há uma escala|Não há mais saídas|Não foi possível carregar/', { timeout: 20000 })
     ck('publico TPL: pagina abre', (await page.locator('h1:has-text("Testemunho Público Local")').count()) > 0)
+    ck('publico TPL: mostra dupla fixa', (await page.locator('text=/Beto TPL.*Ana TPL/').count()) > 0)
     ck('publico TPL: sem filtro Mês', (await page.locator('#tpl-publico-mes').count()) === 0)
     ck('publico TPL: sem texto Carregando', (await page.locator('text=/Carregando/').count()) === 0)
     ck('publico TPL: sem botao de download', !(await page.locator('button:has-text("Baixar PDF"), button:has-text("Baixar imagem")').count()))

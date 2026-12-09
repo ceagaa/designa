@@ -372,6 +372,8 @@ export interface PeriodoTpl {
   diaSemana: number
   inicio: string
   fim: string
+  /** Dupla fixa para todas as ocorrências futuras deste período. */
+  dupla: Identificador[]
 }
 
   /** Participante autorizado para o TPL. */
@@ -382,13 +384,6 @@ export interface ParticipanteTpl {
   ativo: boolean
 }
 
-/** Registro mensal TPL, slot = `${iso}_${periodoId}` → dupla (ids). */
-export interface RegistroTpl {
-  auto?: Record<string, Identificador[]>
-  manuais?: Record<string, Identificador[]>
-  geradoEm?: string
-}
-
 /** Dados persistidos do setor TPL (/api/setor/TPL). */
 export interface DadosTpl {
   versao: number
@@ -396,7 +391,6 @@ export interface DadosTpl {
   locais: LocalTpl[]
   periodos: PeriodoTpl[]
   participantes: ParticipanteTpl[]
-  escalas: Record<string, RegistroTpl>
 }
 
 /** Regra do módulo: no mínimo 2 participantes por ponto/horário. */

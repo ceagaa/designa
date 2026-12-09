@@ -400,7 +400,7 @@ export interface ItemListaTpl {
 
 /** Linha de "Próximos dias" do TPL (idêntica no admin e na página pública). */
 export function LinhaTpl({ item }: { item: ItemListaTpl }) {
-  const ehHoje = item.iso === HOJE_ISO
+  const ehHoje = item.iso === isoDeHoje()
   const dupla = item.nomes.filter((n): n is string => Boolean(n))
   return (
     <article className="flex w-full items-start gap-3 rounded-xl bg-card p-4 shadow-sm">

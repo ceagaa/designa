@@ -12,7 +12,7 @@ Versão atual: **2.1.8**.
 
 - **Campo**, cadastre os voluntários, os dias e horários de saída e deixe o rodízio distribuir. Também dá para fixar uma pessoa em um dia e ajustar qualquer nome na mão.
 - **AVI**, organize as funções de áudio, vídeo, palco, microfone e os dois indicadores. O rodízio respeita os dias de reunião (configurados no setor) e o limite mensal de cada voluntário. O PDF sai em ordem cronológica, igual à planilha.
-- **TPL**, monte a estrutura (pontos de apoio, locais de trabalho, períodos e dias) e escolha as duplas manualmente. A escala do TPL fica disponível em um link público.
+- **TPL**, monte uma lista fixa de duplas por período recorrente (dia, horário, ponto e local). A tela e o link público mostram a designação de hoje e as próximas ocorrências.
 - **Voluntários**, cada pessoa pertence a um departamento e vê só os campos que fazem sentido para ele. Fichas antigas sem departamento continuam valendo como Campo.
 - **Links públicos**, compartilhe a escala do Campo, do AVI ou do TPL com quem precisa ver, sem precisar criar conta.
 - **Equipe**, o administrador pode convidar ajudantes para cada departamento. Cada um acessa apenas o que é do seu setor.
@@ -23,7 +23,7 @@ Versão atual: **2.1.8**.
 1. **Crie a conta de administrador.** No primeiro acesso, informe seu nome, e-mail, senha e o nome da congregação.
 2. **Cadastre os voluntários.** Em **Voluntários**, primeiro escolha o departamento e depois preencha a ficha, cada um mostra só os campos que fazem sentido. No Campo, marque os dias e horários disponíveis. No AVI, escolha as reuniões e as funções. No TPL, basta o nome.
 3. **Configure o Campo.** Em **Locais**, defina os dias da semana, horários e pontos de encontro. Se quiser, escolha quem dirige e quem ajuda em cada dia.
-4. **Monte a escala.** Na tela **Designações**, abra o setor. O AVI e o Campo têm o botão **Gerar** (rodízio automático); em qualquer um dos três dá para clicar em **Ajustar escala** e trocar nome por nome. No TPL, as duplas são montadas nesse modo de ajuste.
+4. **Monte a escala.** Na tela **Designações**, abra o setor. O AVI e o Campo têm o botão **Gerar** (rodízio automático); no TPL, defina uma dupla fixa para cada período recorrente e ajuste quando necessário.
 5. **Compartilhe.** Baixe o PDF ou use o botão **Link** para enviar a escala pública.
 
 ## Rodando o projeto

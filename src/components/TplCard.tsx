@@ -1,39 +1,35 @@
 import type { CSSProperties, Ref } from 'react'
-import type { LinhaTpl } from '../lib/tpl'
+import type { LinhaFixaTpl } from '../lib/tpl'
 import { forwardRef } from 'react'
-import { CITACAO, CORES, CORES_PLANILHA, MESES } from '../lib/constants'
-import { isoDeHoje } from '../lib/datas'
+import { CITACAO, CORES, CORES_PLANILHA } from '../lib/constants'
 import { TITULO_TPL, diaTexto } from '../lib/tpl'
 import CabecalhoEscala from './CabecalhoEscala'
-
-/** Data de hoje resolvida uma vez (oxlint: sem Date instável no render). */
-const HOJE_ISO = isoDeHoje()
 
 const borda: CSSProperties = { borderColor: CORES_PLANILHA.linha }
 
 /**
- * Cartão do TPL para impressão/PDF: cabeçalho oficial da congregação e tabela
- * Data | Ponto | Turno | Dupla (mínimo 2 participantes por linha).
+ * Cartão do TPL para impressão/PDF: uma linha por período recorrente fixo.
  */
 const TplCard = forwardRef(function TplCard(
-  { congregacao, mes, linhas, vazio }: {
+  { congregacao, linhas, vazio }: {
     congregacao: string
-    mes: number
-    linhas: LinhaTpl[]
+    linhas: LinhaFixaTpl[]
     vazio?: string
   },
   ref: Ref<HTMLDivElement>,
 ) {
-  const mesRotulo = MESES[mes] ?? ''
-
   return (
     <div ref={ref} className="escala-card mx-auto w-[760px] bg-white">
-      <CabecalhoEscala titulo={TITULO_TPL} congregacao={congregacao} mesRotulo={mesRotulo} />
+      <CabecalhoEscala
+        titulo={TITULO_TPL}
+        congregacao={congregacao}
+        mesRotulo="Lista fixa"
+      />
 
       {!linhas.length ? (
         <div className="flex h-[120px] items-center justify-center px-6">
           <span className="text-center text-[16px] font-semibold">
-            {vazio ?? 'Nenhuma escala publicada neste período.'}
+            {vazio ?? 'Nenhum período cadastrado.'}
           </span>
         </div>
       ) : (
@@ -44,19 +40,19 @@ const TplCard = forwardRef(function TplCard(
           <colgroup>
             <col style={{ width: '24%' }} />
             <col style={{ width: '28%' }} />
-            <col style={{ width: '20%' }} />
-            <col style={{ width: '28%' }} />
+            <col style={{ width: '24%' }} />
+            <col style={{ width: '24%' }} />
           </colgroup>
           <tbody>
             <tr>
               <th scope="col" className="h-[44px] px-2 text-[15px] font-bold text-white" style={{ backgroundColor: CORES_PLANILHA.mes, ...borda }}>
-                Dia
+                Período
               </th>
               <th scope="col" className="h-[44px] px-2 text-[15px] font-bold text-white" style={{ backgroundColor: CORES_PLANILHA.mes, ...borda }}>
-                Retirada / local
+                Retirada
               </th>
               <th scope="col" className="h-[44px] px-2 text-[15px] font-bold text-white" style={{ backgroundColor: CORES_PLANILHA.mes, ...borda }}>
-                Turno
+                Local
               </th>
               <th scope="col" className="h-[44px] px-2 text-[15px] font-bold text-white" style={{ backgroundColor: CORES_PLANILHA.mes, ...borda }}>
                 Dupla
@@ -65,25 +61,17 @@ const TplCard = forwardRef(function TplCard(
 
             {linhas.map((linha, i) => (
               <tr
-                key={`${linha.iso}-${linha.ponto}-${linha.turno}`}
+                key={linha.id}
                 style={{ backgroundColor: i % 2 === 0 ? '#FFFFFF' : '#F9FBFD' }}
               >
                 <td className="h-[50px] px-2 font-bold" style={borda}>
-                  {diaTexto(linha.diaSemana)} {linha.dia}
-                  {linha.iso === HOJE_ISO ? (
-                    <span className="ml-1" style={{ color: CORES_PLANILHA.mes }}>
-                      (hoje)
-                    </span>
-                  ) : null}
+                  {diaTexto(linha.diaSemana)} · {linha.turno}
                 </td>
                 <td className="h-[50px] px-2" style={borda}>
                   <span className="block font-semibold">{linha.ponto}</span>
-                  {linha.local ? (
-                    <span className="block text-[12px]">Local: {linha.local}</span>
-                  ) : null}
                 </td>
                 <td className="h-[50px] px-2" style={borda}>
-                  {linha.turno}
+                  {linha.local || 'A definir'}
                 </td>
                 <td className="h-[50px] px-2 font-semibold" style={borda}>
                   {linha.dupla.length ? (

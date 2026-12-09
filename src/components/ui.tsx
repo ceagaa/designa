@@ -91,6 +91,7 @@ export interface ItemMenuKebab {
   rotulo: string
   icone: ReactNode
   perigo?: boolean
+  desabilitado?: boolean
   onClick: () => void
 }
 
@@ -133,11 +134,12 @@ export function MenuKebab({ rotulo, itens }: { rotulo: string; itens: ItemMenuKe
                 key={i}
                 type="button"
                 role="menuitem"
+                disabled={item.desabilitado}
                 onClick={() => {
                   setAberto(false)
                   item.onClick()
                 }}
-                className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-canvas ${
+                className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${
                   item.perigo ? 'text-crimson' : 'text-ink'
                 }`}
               >

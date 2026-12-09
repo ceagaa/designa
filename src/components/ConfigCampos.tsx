@@ -1,8 +1,7 @@
 import type { Campo, ConfigEscala } from '../lib/dominio'
-import { useState } from 'react'
-import { Check, FileText, MapPin } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { DIAS_DISPARO, HORARIOS_DISPARO, MESES } from '../lib/constants'
-import { Botao, Input, Kicker, Modal, Rotulo, Select, Toggle } from './ui'
+import { Botao, Kicker, Select, Toggle } from './ui'
 
 /** Horários oferecidos para o feriado: 05:00 às 21:30, de 30 em 30 minutos. */
 const HORARIOS_FERIADO: string[] = Array.from({ length: 34 }, (_, i) => {
@@ -72,8 +71,6 @@ export default function ConfigCampos({
   aoIrParaPessoas,
   aoIrParaLocais,
 }: ConfigCamposProps) {
-  const [editandoCabecalho, setEditandoCabecalho] = useState(false)
-
   const fixaLigada = config.designacao_fixa === true
   const feriadoLigado = config.ajustar_feriados === true
 
@@ -84,24 +81,8 @@ export default function ConfigCampos({
         <h1 className="mt-1 text-[26px] font-bold tracking-tight text-ink">Campo</h1>
       </header>
 
-      <section className="space-y-2">
-        <TituloSecao titulo="Cabeçalho da escala" descricao="Título exibido nas programações do Campo" />
-        <div className="divide-y divide-line">
-          <Linha
-            rotulo="Título da escala"
-            descricao={config.titulo}
-            acao={
-              <Botao variante="secundario" onClick={() => setEditandoCabecalho(true)}>
-                <FileText className="size-4" aria-hidden="true" />
-                Editar
-              </Botao>
-            }
-          />
-        </div>
-      </section>
-
       {aoIrParaLocais ? (
-        <section className="space-y-2">
+        <section className="space-y-2 rounded-2xl bg-card p-4 shadow-sm">
           <TituloSecao
             titulo="Configuração de campos"
             descricao="Dias, horários e locais da designação do Campo"
@@ -117,7 +98,7 @@ export default function ConfigCampos({
               acao={
                 <Botao variante="secundario" className="shrink-0" onClick={aoIrParaLocais}>
                   <MapPin className="size-4" aria-hidden="true" />
-                  Abrir
+                  Editar
                 </Botao>
               }
             />
@@ -125,7 +106,7 @@ export default function ConfigCampos({
         </section>
       ) : null}
 
-      <section className="space-y-2">
+      <section className="space-y-2 rounded-2xl bg-card p-4 shadow-sm">
         <TituloSecao
           titulo="Regras do Rodízio"
           descricao="Critérios inteligentes para a geração automática da escala"
@@ -195,7 +176,7 @@ export default function ConfigCampos({
         ) : null}
       </section>
 
-      <section className="space-y-2">
+      <section className="space-y-2 rounded-2xl bg-card p-4 shadow-sm">
         <TituloSecao
           titulo="Feriados"
           descricao="Horário especial nos dias de campo que caem em feriado"
@@ -239,7 +220,7 @@ export default function ConfigCampos({
         </div>
       </section>
 
-      <section className="space-y-2">
+      <section className="space-y-2 rounded-2xl bg-card p-4 shadow-sm">
         <TituloSecao
           titulo="Geração automática"
           descricao="Quando a escala do mês seguinte é criada sozinha"
@@ -288,33 +269,6 @@ export default function ConfigCampos({
         </p>
       </section>
 
-      <Modal
-        aberto={editandoCabecalho}
-        aoFechar={() => setEditandoCabecalho(false)}
-        titulo="Cabeçalho da escala"
-        descricao="Título exibido no topo da programação do Campo."
-      >
-        <div className="space-y-4 px-5 py-4">
-          <div>
-            <Rotulo htmlFor="cfg-titulo">Título da escala</Rotulo>
-            <Input
-              id="cfg-titulo"
-              value={config.titulo}
-              onChange={(e) => aoAlterarConfig({ titulo: e.target.value })}
-              placeholder="Ex.: Designação de Campo"
-              autoFocus
-            />
-          </div>
-          <Botao
-            variante="primario"
-            className="w-full"
-            onClick={() => setEditandoCabecalho(false)}
-          >
-            <Check className="size-4" aria-hidden="true" />
-            Concluir
-          </Botao>
-        </div>
-      </Modal>
     </div>
   )
 }
