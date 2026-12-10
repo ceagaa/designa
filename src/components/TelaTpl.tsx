@@ -503,53 +503,41 @@ export default function TelaTpl({
       ) : null}
       {!modoConfiguracao ? (
         <div className="space-y-4">
-          {ajustando ? (
-            <header className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-ink">Designações fixas</h2>
-                <p className="text-[13px] text-muted">Cada dupla se repete neste período.</p>
-              </div>
-            </header>
-          ) : (
-            <header className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-ink">Testemunho Público Local</h2>
-                <p className="text-[13px] text-muted">Designações fixas · atualização em tempo real</p>
-              </div>
-              <MenuAcoesDesignacao
-                rotulo="Ações da lista fixa"
-                acoes={[
-                  {
-                    titulo: 'Visualizar designação',
-                    icone: <Eye className="size-4" aria-hidden="true" />,
-                    cor: 'bg-teal-tint text-teal',
-                    desabilitado: !linhasFixas.length,
-                    onClick: () => setVerCompletaAberto(true),
-                  },
-                  {
-                    titulo: 'Baixar PDF',
-                    icone: <FileDown className="size-4" aria-hidden="true" />,
-                    cor: 'bg-teal-tint text-teal',
-                    desabilitado: !linhasFixas.length,
-                    onClick: aoPdf,
-                  },
-                  {
-                    titulo: 'Compartilhar designação',
-                    icone: <Share2 className="size-4" aria-hidden="true" />,
-                    cor: 'bg-teal-tint text-teal',
-                    desabilitado: !slug,
-                    onClick: compartilharLink,
-                  },
-                  {
-                    titulo: 'Ajustar designação',
-                    icone: <PencilLine className="size-4" aria-hidden="true" />,
-                    cor: 'bg-teal-tint text-teal',
-                    desabilitado: !carregado,
-                    onClick: abrirEditorDuplas,
-                  },
-                ]}
-              />
-            </header>
+          {ajustando ? null : (
+            <MenuAcoesDesignacao
+              flutuante
+              rotulo="Ações da lista fixa"
+              acoes={[
+                {
+                  titulo: 'Visualizar designação',
+                  icone: <Eye className="size-4" aria-hidden="true" />,
+                  cor: 'bg-teal-tint text-teal',
+                  desabilitado: !linhasFixas.length,
+                  onClick: () => setVerCompletaAberto(true),
+                },
+                {
+                  titulo: 'Baixar PDF',
+                  icone: <FileDown className="size-4" aria-hidden="true" />,
+                  cor: 'bg-teal-tint text-teal',
+                  desabilitado: !linhasFixas.length,
+                  onClick: aoPdf,
+                },
+                {
+                  titulo: 'Compartilhar designação',
+                  icone: <Share2 className="size-4" aria-hidden="true" />,
+                  cor: 'bg-teal-tint text-teal',
+                  desabilitado: !slug,
+                  onClick: compartilharLink,
+                },
+                {
+                  titulo: 'Ajustar designação',
+                  icone: <PencilLine className="size-4" aria-hidden="true" />,
+                  cor: 'bg-teal-tint text-teal',
+                  desabilitado: !carregado,
+                  onClick: abrirEditorDuplas,
+                },
+              ]}
+            />
           )}
 
           {falhaCarga ? (

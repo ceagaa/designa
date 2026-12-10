@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, MoreVertical } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Menu, MoreVertical } from 'lucide-react'
 import { MESES } from '../lib/constants'
 
 /**
@@ -62,23 +62,44 @@ const temDescricao = Boolean(acao.texto)
 export function MenuAcoesDesignacao({
   rotulo = 'Ações da designação',
   acoes,
+  flutuante = false,
 }: {
   rotulo?: string
   acoes: AcaoMenu[]
+  flutuante?: boolean
 }) {
   const [menuAberto, setMenuAberto] = useState(false)
 
   return (
-    <div className="relative flex shrink-0 items-center gap-1.5">
+    <div
+      className={
+        flutuante
+          ? 'fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-50 -translate-x-1/2'
+          : 'relative flex shrink-0 items-center gap-1.5'
+      }
+      style={
+        flutuante
+          ? { left: 'calc(50% + min(448px, 100vw) / 3)' }
+          : undefined
+      }
+    >
       <button
         type="button"
         aria-label={rotulo}
         aria-haspopup="menu"
         aria-expanded={menuAberto}
         onClick={() => setMenuAberto((aberto) => !aberto)}
-        className="flex size-9 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-canvas hover:text-ink"
+        className={
+          flutuante
+            ? 'flex size-12 items-center justify-center rounded-full bg-primary-600 text-white shadow-lg transition-all hover:bg-primary-700 active:scale-95'
+            : 'flex size-9 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-canvas hover:text-ink'
+        }
       >
-        <MoreVertical className="size-5" aria-hidden="true" />
+        {flutuante ? (
+          <Menu className="size-6" aria-hidden="true" />
+        ) : (
+          <MoreVertical className="size-5" aria-hidden="true" />
+        )}
       </button>
 
       {menuAberto ? (
@@ -93,7 +114,11 @@ export function MenuAcoesDesignacao({
           <div
             role="menu"
             aria-label={rotulo}
-            className="absolute right-0 top-full z-50 mt-1.5 w-[17rem] divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card py-0.5 shadow-xl"
+            className={
+              flutuante
+                ? 'absolute bottom-full right-0 z-50 mb-2 w-[17rem] divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card py-0.5 shadow-xl'
+                : 'absolute right-0 top-full z-50 mt-1.5 w-[17rem] divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card py-0.5 shadow-xl'
+            }
           >
             {acoes.map((acao, i) => (
               <ItemMenu key={i} acao={acao} aoFecharMenu={() => setMenuAberto(false)} />
