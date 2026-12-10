@@ -132,52 +132,38 @@ export default function ResumoDesignacao({
   const acoesMenu: AcaoMenu[] = [
     {
       icone: <Eye className="size-4" />,
-      cor: 'bg-teal-tint text-teal',
       titulo: 'Ver escala completa',
-      texto: ocorrencias.length ? 'Lista todos os dias do mês' : 'Sem dias de campo neste mês',
       desabilitado: !ocorrencias.length,
       onClick: () => setVerCompletaAberto(true),
     },
     {
       icone: <Sparkles className="size-4" />,
-      cor: 'bg-teal text-white',
       titulo: 'Gerar escala',
-      texto: semCampos ? 'Cadastre dias de campo primeiro' : 'Monta o mês pelo rodízio',
       desabilitado: semCampos,
       onClick: () => setGerarAberto(true),
     },
     {
       icone: <PencilLine className="size-4" />,
-      cor: 'bg-canvas text-ink-soft',
       titulo: 'Ajustar escala',
-      texto: 'Abre a tabela do mês para trocar dia a dia',
       onClick: aoMontar,
     },
     {
-      icone: <Trash2 className="size-4" />,
-      cor: 'bg-perigo-fundo text-perigo-texto',
-      titulo: 'Limpar designação',
-      texto: 'Apaga automáticas e ajustes do mês',
-      desabilitado: !designados && !gerado,
-      onClick: () => setLimparAberto(true),
-    },
-    {
       icone: <FileDown className="size-4" />,
-      cor: 'bg-canvas text-ink-soft',
       titulo: pdfOcupado ? 'Gerando PDF…' : 'Baixar PDF',
-      texto: gerado ? 'Salva a escala do mês em PDF' : 'Gere a designação primeiro',
       desabilitado: !gerado || pdfOcupado,
       onClick: aoBaixarPdf,
     },
     {
       icone: <Share2 className="size-4" />,
-      cor: 'bg-teal-tint text-teal',
       titulo: 'Compartilhar link',
-      texto: compartilhavel
-        ? 'Abre o link público da escala do mês'
-        : 'Gere e designe pelo menos um dia para compartilhar',
       desabilitado: !compartilhavel,
       onClick: aoCompartilharLink,
+    },
+    {
+      icone: <Trash2 className="size-4" />,
+      titulo: 'Limpar designação',
+      desabilitado: !designados && !gerado,
+      onClick: () => setLimparAberto(true),
     },
   ]
 
@@ -191,6 +177,7 @@ export default function ResumoDesignacao({
         status={status}
         acoes={acoesMenu}
         ocultarStatus
+        setorSwipe="CAMPO"
       />
 
       {destaque ? (

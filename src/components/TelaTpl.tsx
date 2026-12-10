@@ -342,7 +342,7 @@ export default function TelaTpl({
     }
     const href = `${window.location.origin}/tpl/${encodeURIComponent(slug)}`
     const mensagem = `Lista fixa de ${TITULO_TPL}: ${href}`
-    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(mensagem)}`
+    const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer')
   }
 
@@ -511,28 +511,24 @@ export default function TelaTpl({
                 {
                   titulo: 'Visualizar designação',
                   icone: <Eye className="size-4" aria-hidden="true" />,
-                  cor: 'bg-teal-tint text-teal',
                   desabilitado: !linhasFixas.length,
                   onClick: () => setVerCompletaAberto(true),
                 },
                 {
                   titulo: 'Baixar PDF',
                   icone: <FileDown className="size-4" aria-hidden="true" />,
-                  cor: 'bg-teal-tint text-teal',
                   desabilitado: !linhasFixas.length,
                   onClick: aoPdf,
                 },
                 {
                   titulo: 'Compartilhar designação',
                   icone: <Share2 className="size-4" aria-hidden="true" />,
-                  cor: 'bg-teal-tint text-teal',
                   desabilitado: !slug,
                   onClick: compartilharLink,
                 },
                 {
                   titulo: 'Ajustar designação',
                   icone: <PencilLine className="size-4" aria-hidden="true" />,
-                  cor: 'bg-teal-tint text-teal',
                   desabilitado: !carregado,
                   onClick: abrirEditorDuplas,
                 },

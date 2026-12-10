@@ -1,4 +1,4 @@
-﻿import { chromium } from 'playwright-core'
+import { chromium } from 'playwright-core'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -119,28 +119,157 @@ async function salvarComEspera({ setor = false } = {}) {
 
 /**
  * O editor "Ajustar escala" não tem PDF/Link: sai dele pelo voltar do header e
- * baixa pelo item "Baixar PDF" do menu ⋮ do resumo do mês.
+ * baixa pelo item "Baixar PDF" do menu de ações do resumo do mês.
  */
 async function abrirMenuAcoes() {
   await page.locator('button[aria-label="Ações da designação"]').click()
   await page.locator('[role=menu]').waitFor({ timeout: 5000 })
 }
 
-async function fecharMenuAcoes() {
-  // O backdrop (z-40) fica por baixo do menu (z-50): o clique real no centro
-  // seria interceptado, então disparamos o clique direto no backdrop.
-  await page.locator('button[aria-label="Fechar menu"]').dispatchEvent('click')
+async function validarMenuFlutuante(rotulo) {
+  const alinhamento = await page.evaluate((nome) => {
+    const botao = Array.from(document.querySelectorAll('button')).find(
+      (item) => item.getAttribute('aria-label') === nome,
+    )
+    const nav = document.querySelector('nav[aria-label="Navegação principal"]')
+    const ajustes = Array.from(nav?.querySelectorAll('button') ?? []).find((item) =>
+      item.textContent?.includes('Ajustes'),
+    )
+    const circuloAjustes = ajustes?.querySelector('span')
+    if (!botao || !nav || !ajustes || !circuloAjustes) return null
+    const botaoRect = botao.getBoundingClientRect()
+    const ajustesRect = circuloAjustes.getBoundingClientRect()
+    return {
+      alinhado:
+        Math.abs(
+          botaoRect.left + botaoRect.width / 2 - (ajustesRect.left + ajustesRect.width / 2),
+        ) < 1,
+      acima: botaoRect.bottom < nav.getBoundingClientRect().top,
+    }
+  }, rotulo)
+  ck(
+    `${rotulo}: botão flutuante acima de Ajustes`,
+    Boolean(alinhamento?.alinhado && alinhamento.acima),
+    JSON.stringify(alinhamento),
+  )
+
+  await page.locator(`button[aria-label="${rotulo}"]`).click()
+  await page.locator('[role=menu]').waitFor({ timeout: 5000 })
+  ck(
+    `${rotulo}: opções abrem em modal inferior`,
+    (await page.locator('dialog.folha[aria-labelledby="modal-titulo"]').count()) === 1,
+  )
+  ck(
+    `${rotulo}: título oculto visualmente`,
+    Boolean(
+      (await page.locator('dialog.folha #modal-titulo').getAttribute('class'))?.includes('sr-only'),
+    ),
+  )
+  await page.locator('dialog.folha[aria-labelledby="modal-titulo"]').dispatchEvent('click')
   await page.locator('[role=menu]').waitFor({ state: 'detached', timeout: 5000 })
 }
 
-/** Item do menu ⋮ (fecha sozinho ao clicar). */
+async function validarSwipeMes(setor) {
+  const dica = page.getByText('Deslize para trocar o mês', { exact: true })
+  const chaveDica = `designa:dica-swipe-mes:${setor === 'campo' ? 'CAMPO' : 'AUDIO_VIDEO'}`
+  await dica.waitFor({ timeout: 8000 })
+
+  const seletorMes = page.locator('button[aria-label="Mês anterior"]').locator('..')
+  const textoMes = seletorMes.locator('p')
+  const mesInicial = (await textoMes.innerText()).trim()
+  await seletorMes.dispatchEvent('pointerdown', {
+    pointerType: 'touch',
+    clientX: 240,
+    clientY: 100,
+  })
+  await seletorMes.dispatchEvent('pointerup', {
+    pointerType: 'touch',
+    clientX: 170,
+    clientY: 102,
+  })
+  await page.waitForFunction(
+    (mesAntes) => {
+      const titulo = document.querySelector('button[aria-label="Mês anterior"]')?.parentElement?.querySelector('p')
+      return titulo?.textContent?.trim() !== mesAntes
+    },
+    mesInicial,
+    { timeout: 5000 },
+  )
+  ck(`${setor}: gesto lateral troca o mês`, true)
+  ck(
+    `${setor}: primeira visita marca a dica após usar o gesto`,
+    (await page.evaluate((chave) => localStorage.getItem(chave), chaveDica)) === '1',
+  )
+  await dica.waitFor({ state: 'detached', timeout: 5000 })
+
+  const mesSeguinte = await textoMes.innerText()
+  await seletorMes.dispatchEvent('pointerdown', {
+    pointerType: 'touch',
+    clientX: 170,
+    clientY: 100,
+  })
+  await seletorMes.dispatchEvent('pointerup', {
+    pointerType: 'touch',
+    clientX: 240,
+    clientY: 102,
+  })
+  await page.waitForFunction(
+    (mesAntes) => {
+      const titulo = document.querySelector('button[aria-label="Mês anterior"]')?.parentElement?.querySelector('p')
+      return titulo?.textContent?.trim() !== mesAntes
+    },
+    mesSeguinte,
+    { timeout: 5000 },
+  )
+  ck(`${setor}: gesto na direção oposta retrocede o mês`, true)
+}
+
+async function validarApresentacaoMenuAcoes(rotulo, exigeLimpar) {
+  const itens = await page.locator('[role=menuitem]').evaluateAll((elementos) =>
+    elementos.map((item) => ({
+      titulo: item.querySelector('span.min-w-0 > span')?.textContent?.trim() ?? '',
+      textoVisivel: item.innerText.trim(),
+      classeIcone: item.querySelector('span[aria-hidden="true"]')?.className ?? '',
+    })),
+  )
+  ck(
+    `${rotulo}: ações mostram somente os títulos`,
+    itens.length > 0 && itens.every((item) => item.textoVisivel === item.titulo),
+  )
+  ck(
+    `${rotulo}: ícones azuis e Limpar designação vermelho`,
+    itens.length > 0 &&
+      itens.every((item) =>
+        item.titulo === 'Limpar designação'
+          ? item.classeIcone.includes('bg-perigo-fundo') &&
+            item.classeIcone.includes('text-perigo-texto')
+          : item.classeIcone.includes('bg-primary-100') &&
+            item.classeIcone.includes('text-primary-700'),
+      ),
+  )
+  if (exigeLimpar) {
+    ck(
+      `${rotulo}: Limpar designação aparece por último`,
+      itens[itens.length - 1]?.titulo === 'Limpar designação',
+    )
+  }
+}
+
+async function fecharMenuAcoes() {
+  // Fecha as ações clicando fora da folha modal.
+  await page.locator('dialog.folha[aria-labelledby="modal-titulo"]').dispatchEvent('click')
+  await page.locator('[role=menu]').waitFor({ state: 'detached', timeout: 5000 })
+}
+
+/** Item do menu de ações (fecha sozinho ao clicar). */
 async function acaoMenu(texto) {
   await abrirMenuAcoes()
   await page.locator(`[role=menu] button:has-text("${texto}")`).click()
+  await page.locator('[role=menu]').waitFor({ state: 'detached', timeout: 5000 })
 }
 
 /**
- * O acesso à lista do mês ("Ver escala completa") vive dentro do menu ⋮:
+ * O acesso à lista do mês ("Ver escala completa") vive na folha de ações:
  * clica no item (com o menu já aberto ou reabrindo) e confere o modal.
  */
 async function verificarEscalaCompleta(setor, menuAberto) {
@@ -149,10 +278,9 @@ async function verificarEscalaCompleta(setor, menuAberto) {
   } else {
     await acaoMenu('Ver escala completa')
   }
-  const dialogo = page.locator('[role=dialog]')
+  const dialogo = page.locator('dialog.folha:has(h2:text-is("Escala completa"))')
   await dialogo.waitFor({ timeout: 10000 })
-  const titulo = (await page.locator('#modal-titulo').innerText().catch(() => '')).trim()
-  ck(`${setor}: escala completa abre pelo menu ⋮`, titulo === 'Escala completa', titulo)
+  ck(`${setor}: escala completa abre pela folha de ações`, true)
   await dialogo.locator('button[aria-label="Fechar"]').click()
   await dialogo.waitFor({ state: 'detached', timeout: 10000 })
 }
@@ -220,6 +348,11 @@ try {
   ck('home: card Saídas de Campo', (await page.locator('button:has-text("Saídas de Campo")').count()) > 0)
   ck('home: card AVI', (await page.locator('button:has-text("Áudio, Vídeo & Indicadores")').count()) > 0)
   ck('home: card TPL', (await page.locator('button:has-text("Testemunho Público Local")').count()) > 0)
+  ck(
+    'home: novos departamentos aparecem desativados Em breve',
+    (await page.getByRole('button', { name: /Arranjos de Pregação.*Em breve/ }).isDisabled()) &&
+      (await page.getByRole('button', { name: /Visita Super\. Circuito.*Em breve/ }).isDisabled()),
+  )
   await shot('02-home')
 
   // ---------- 3) Campo vazio: estado inicial de conta nova ----------
@@ -519,6 +652,7 @@ try {
   ck('campo: selo Em breve', (await page.locator('text=Em breve').count()) > 0)
   await page.waitForSelector('text=/Próxima designação|Primeira saída/', { timeout: 15000 })
   ck('campo: card de destaque (próxima designação ou primeira saída)', true)
+  await validarSwipeMes('campo')
   if ((await page.locator('.escala-hoje-branco').count()) > 0) {
     ck('hoje: borda ao vivo no hero', true)
   }
@@ -547,7 +681,9 @@ try {
     'campo: sem botão solto Ver escala completa',
     (await page.locator('button:text-is("Ver escala completa")').count()) === 0,
   )
+  await validarMenuFlutuante('Ações da designação')
   await abrirMenuAcoes()
+  await validarApresentacaoMenuAcoes('campo', true)
   ck(
     'campo: menu ⋮ com ver escala, gerar, ajustar, limpar, PDF e link',
     (await page.locator('[role=menu] button:has-text("Ver escala completa")').count()) > 0 &&
@@ -687,6 +823,7 @@ try {
   // ---------- 11) AVI: resumo + ajustar + gerar + PDF ----------
   await page.click('button:has-text("Áudio, Vídeo & Indicadores")')
   await page.waitForSelector('button[aria-label="Ações da designação"]', { timeout: 15000 })
+  await validarSwipeMes('avi')
   // A tela abre na hora; espere o setor terminar de carregar (skeleton sumir) antes
   // de decidir trocar de mês, senão a ação é ignorada em silêncio.
   await page.waitForSelector('section.h-\\[15rem\\]', { state: 'hidden', timeout: 20000 })
@@ -726,7 +863,9 @@ try {
     'avi: sem botão solto Ver escala completa',
     (await page.locator('button:text-is("Ver escala completa")').count()) === 0,
   )
+  await validarMenuFlutuante('Ações da designação')
   await abrirMenuAcoes()
+  await validarApresentacaoMenuAcoes('avi', true)
   ck(
     'avi: menu ⋮ com ver escala, gerar, ajustar, limpar, PDF e link',
     (await page.locator('[role=menu] button:has-text("Ver escala completa")').count()) > 0 &&
@@ -959,7 +1098,9 @@ try {
   ck('tpl: sem link público na tela', (await page.locator('text=/Link público/').count()) === 0)
   await page.getByRole('button', { name: 'Confirmar migração' }).click()
   await page.waitForSelector('text=/Confirmar migração/', { state: 'hidden', timeout: 15000 })
+  await validarMenuFlutuante('Ações da lista fixa')
   await page.getByRole('button', { name: 'Ações da lista fixa' }).click()
+  await validarApresentacaoMenuAcoes('tpl', false)
   ck(
     'tpl: menu de ações contém as quatro opções',
     (await page.getByRole('menuitem', { name: 'Visualizar designação' }).count()) === 1 &&
@@ -968,12 +1109,13 @@ try {
       (await page.getByRole('menuitem', { name: 'Ajustar designação' }).count()) === 1,
   )
   await page.getByRole('menuitem', { name: 'Visualizar designação' }).click()
-  await page.waitForSelector('#modal-titulo', { timeout: 10000 })
+  const modalListaFixa = page.locator('[role=dialog]:has-text("Ana TPL"):has-text("Beto TPL")')
+  await modalListaFixa.waitFor({ timeout: 10000 })
   ck(
     'tpl: lista completa exibe a dupla fixa',
-    (await page.locator('[role=dialog]:has-text("Ana TPL"):has-text("Beto TPL")').count()) > 0,
+    (await modalListaFixa.count()) > 0,
   )
-  await page.locator('[role=dialog] button[aria-label="Fechar"]').click()
+  await modalListaFixa.locator('button[aria-label="Fechar"]').click()
   await page.getByRole('button', { name: 'Ações da lista fixa' }).click()
   await page.getByRole('menuitem', { name: 'Ajustar designação' }).click()
   const selectsTpl = page.locator('select[id^="tpl-"]')
@@ -1051,10 +1193,11 @@ try {
   })
   await page.getByRole('button', { name: 'Ações da lista fixa' }).click()
   await page.getByRole('menuitem', { name: 'Compartilhar designação' }).click()
+  await page.waitForFunction(() => Boolean(window.__whatsappUrl), undefined, { timeout: 10000 })
   const whatsappUrl = await page.evaluate(() => window.__whatsappUrl)
   ck(
     'tpl: compartilhar designação abre WhatsApp com link público',
-    /^https:\/\/wa\.me\/\?text=/.test(whatsappUrl) &&
+    /^https:\/\/api\.whatsapp\.com\/send\?text=/.test(whatsappUrl) &&
       decodeURIComponent(whatsappUrl).includes('/tpl/'),
   )
   await shot('14-tpl')

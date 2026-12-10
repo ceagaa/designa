@@ -225,6 +225,8 @@ type ModalProps = {
   children: ReactNode
   /** Mostra o botão de voltar no cabeçalho (folhas com páginas internas). */
   aoVoltar?: () => void
+  /** Mantém o nome acessível do modal sem exibir o título visualmente. */
+  tituloOculto?: boolean
   /**
    * Onde o foco vai após a animação de abertura: 'conteudo' (padrão) entra no
    * primeiro campo do conteúdo; 'ultimo' entra no último elemento, usado em
@@ -238,6 +240,8 @@ type ModalProps = {
   cartaoAviso?: boolean
   /** Chamado ~320ms após abrir (0ms com movimento reduzido). */
   aoPronto?: () => void
+  /** Chamado após a animação de fechamento terminar. */
+  aoFecharConcluido?: () => void
 }
 
 const DURACAO_ENTRADA = 300
@@ -363,9 +367,11 @@ export function Modal({
   descricao,
   children,
   aoVoltar,
+  tituloOculto = false,
   focoAoAbrir = 'conteudo',
   cartaoAviso = false,
   aoPronto,
+  aoFecharConcluido,
 }: ModalProps) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const conteudo = useRef<HTMLDivElement>(null)
@@ -374,6 +380,7 @@ export function Modal({
   const fechando = useRef(false)
   const timers = useRef<number[]>([])
   const aoProntoRef = useRef(aoPronto)
+  const aoFecharConcluidoRef = useRef(aoFecharConcluido)
 
   const [montado, setMontado] = useState(false)
   const [pronto, setPronto] = useState(false)
@@ -382,6 +389,10 @@ export function Modal({
 
   useEffect(() => {
     aoProntoRef.current = aoPronto
+  })
+
+  useEffect(() => {
+    aoFecharConcluidoRef.current = aoFecharConcluido
   })
 
   /** Encerra a folha: fecha o <dialog>, devolve o foco ao gatilho e desmonta. */
@@ -397,6 +408,7 @@ export function Modal({
     if (raiz?.open) raiz.close()
     anterior.current?.focus?.({ preventScroll: true })
     anterior.current = null
+    aoFecharConcluidoRef.current?.()
   }, [])
 
   /** Foco depois da animação: primeiro campo do conteúdo (ou o último, em confirmações). */
@@ -560,7 +572,14 @@ export function Modal({
               ) : null}
             </div>
             <div className="min-w-0 pt-2 text-center">
-              <h2 id="modal-titulo" className="text-lg font-extrabold leading-snug text-ink">
+              <h2
+                id="modal-titulo"
+                className={
+                  tituloOculto
+                    ? 'sr-only'
+                    : 'text-lg font-extrabold leading-snug text-ink'
+                }
+              >
                 {titulo}
               </h2>
               {descricao && !cartaoAviso ? (

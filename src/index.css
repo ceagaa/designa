@@ -350,6 +350,27 @@
   animation: toast-entrar 200ms ease-out both;
 }
 
+.swipe-mes-mao {
+  animation: swipe-mes-mao 1.1s ease-in-out 2;
+}
+
+@keyframes swipe-mes-mao {
+  0%,
+  100% {
+    transform: translateX(-8px);
+  }
+  50% {
+    transform: translateX(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-mes-mao {
+    animation-duration: 1ms;
+    animation-iteration-count: 1;
+  }
+}
+
 @keyframes toast-entrar {
   from {
     opacity: 0;

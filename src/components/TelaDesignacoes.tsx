@@ -1,6 +1,6 @@
 import type { Estado, SetorId, Usuario } from '../lib/dominio'
 import type { LucideIcon } from 'lucide-react'
-import { BookOpen, ChevronRight, MapPin, Radio } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronRight, MapPin, MapPinned, Radio } from 'lucide-react'
 import { ROTULO_SETOR } from '../lib/dominio'
 import { nomeMes } from '../lib/datas'
 import { Kicker } from './ui'
@@ -15,6 +15,11 @@ const CARDS: Record<SetorId, CardSetor> = {
   AUDIO_VIDEO: { setor: 'AUDIO_VIDEO', icone: Radio },
   TPL: { setor: 'TPL', icone: BookOpen },
 }
+
+const SETORES_EM_BREVE = [
+  { titulo: 'Arranjos de Pregação', icone: CalendarDays },
+  { titulo: 'Visita Super. Circuito', icone: MapPinned },
+] as const
 
 /**
  * Home de Designações: cards grandes dos 3 setores.
@@ -79,6 +84,27 @@ export default function TelaDesignacoes({
             </li>
           )
         })}
+        {SETORES_EM_BREVE.map(({ titulo, icone: Icone }) => (
+          <li key={titulo}>
+            <button
+              type="button"
+              disabled
+              className="flex w-full cursor-not-allowed items-center gap-4 rounded-2xl bg-card p-5 text-left opacity-75 shadow-sm"
+            >
+              <span className="flex shrink-0 items-center justify-center text-ink" aria-hidden="true">
+                <Icone className="size-7" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-lg font-bold leading-snug text-ink">
+                  {titulo}
+                </span>
+              </span>
+              <span className="shrink-0 rounded-full bg-primary-100 px-2.5 py-1 text-[11px] font-bold text-primary-700">
+                Em breve
+              </span>
+            </button>
+          </li>
+        ))}
       </ul>
     </div>
   )

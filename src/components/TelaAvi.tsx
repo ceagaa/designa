@@ -235,54 +235,38 @@ export default function TelaAvi({
   const acoesMenu: AcaoMenu[] = [
     {
       icone: <Eye className="size-4" />,
-      cor: 'bg-teal-tint text-teal',
       titulo: 'Ver escala completa',
-      texto: ocorrencias.length ? 'Lista todas as reuniões do mês' : 'Sem reuniões neste mês',
       desabilitado: !ocorrencias.length,
       onClick: () => setVerCompletaAberto(true),
     },
     {
       icone: <Sparkles className="size-4" />,
-      cor: 'bg-teal text-white',
       titulo: 'Gerar escala',
-      texto: !ocorrencias.length
-        ? 'Sem reuniões neste mês'
-        : 'Monta o mês pelo rodízio, mantendo ajustes',
       desabilitado: !ocorrencias.length,
       onClick: pedirGeracao,
     },
     {
       icone: <PencilLine className="size-4" />,
-      cor: 'bg-canvas text-ink-soft',
       titulo: 'Ajustar escala',
-      texto: 'Abre a tabela do mês para trocar dia a dia',
       onClick: () => setAjustando(true),
     },
     {
-      icone: <Trash2 className="size-4" />,
-      cor: 'bg-perigo-fundo text-perigo-texto',
-      titulo: 'Limpar designação',
-      texto: 'Apaga automáticas e ajustes do mês',
-      desabilitado: !gerado && !temManuais,
-      onClick: () => setConfirmando('limparEscala'),
-    },
-    {
       icone: <FileDown className="size-4" />,
-      cor: 'bg-canvas text-ink-soft',
       titulo: 'Baixar PDF',
-      texto: gerado ? 'Salva a escala do mês em PDF' : 'Gere a designação primeiro',
       desabilitado: !gerado,
       onClick: aoPdf,
     },
     {
       icone: <Share2 className="size-4" />,
-      cor: 'bg-teal-tint text-teal',
       titulo: 'Compartilhar link',
-      texto: compartilhavel
-        ? 'Abre o link público da escala do mês'
-        : 'Gere e designe ao menos uma função para compartilhar',
       desabilitado: !compartilhavel,
       onClick: copiarLinkPublico,
+    },
+    {
+      icone: <Trash2 className="size-4" />,
+      titulo: 'Limpar designação',
+      desabilitado: !gerado && !temManuais,
+      onClick: () => setConfirmando('limparEscala'),
     },
   ]
 
@@ -534,6 +518,7 @@ export default function TelaAvi({
           status={status}
           acoes={acoesMenu}
           ocultarStatus
+          setorSwipe="AUDIO_VIDEO"
         />
       )}
 
