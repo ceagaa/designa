@@ -39,6 +39,7 @@ import type { AcaoMenu, StatusDesignacao } from './CabecalhoDesignacao'
 import { CabecalhoDesignacao } from './CabecalhoDesignacao'
 import { CardHeroAvi, LinhaAvi } from './CardsDesignacao'
 import { compartilharPagina } from '../lib/compartilhamento'
+import { useSwipeMes } from './useSwipeMes'
 
 /** Data de hoje resolvida uma vez (oxlint: sem Date instável no render). */
 const HOJE_ISO = isoDeHoje()
@@ -109,6 +110,13 @@ export default function TelaAvi({
   /** Abre a lista completa do mês ("Ver escala completa"). */
   const [verCompletaAberto, setVerCompletaAberto] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
+  const swipeMes = useSwipeMes({
+    setor: 'AUDIO_VIDEO',
+    ano,
+    mes,
+    habilitado: !modoConfiguracao && !ajustando,
+    aoMudarData: mudarPara,
+  })
 
   /** O botão voltar do header global fecha o editor antes de sair da tela. */
   useEffect(() => {
@@ -501,7 +509,12 @@ export default function TelaAvi({
   }
 
   return (
-    <div className="space-y-5">
+    <div
+      className="swipe-mes-conteudo relative touch-pan-y space-y-5"
+      onPointerDown={swipeMes.aoIniciarGesto}
+      onPointerUp={swipeMes.aoFinalizarGesto}
+      onPointerCancel={swipeMes.aoCancelarGesto}
+    >
       {ajustando ? (
         <header className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
@@ -514,11 +527,11 @@ export default function TelaAvi({
         <CabecalhoDesignacao
           ano={ano}
           mes={mes}
-          aoMudarData={mudarPara}
+          aoMudarData={swipeMes.mudarData}
           status={status}
           acoes={acoesMenu}
           ocultarStatus
-          setorSwipe="AUDIO_VIDEO"
+          dicaSwipeVisivel={swipeMes.mostrarDica}
         />
       )}
 
@@ -729,6 +742,13 @@ export default function TelaAvi({
         confirmarRotulo="Limpar"
         aoConfirmar={limparEscala}
       />
+      {swipeMes.direcaoTransicao ? (
+        <div
+          aria-hidden="true"
+          data-swipe-page-overlay
+          className={`swipe-pagina-overlay swipe-pagina-${swipeMes.direcaoTransicao}`}
+        />
+      ) : null}
     </div>
   )
 }

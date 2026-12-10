@@ -16,6 +16,7 @@ import { Botao, Modal, PopConfirm } from './ui'
 import type { AcaoMenu, StatusDesignacao } from './CabecalhoDesignacao'
 import { CabecalhoDesignacao } from './CabecalhoDesignacao'
 import { AvisoTerritorios, CardHeroCampo, LinhaCampo } from './CardsDesignacao'
+import { useSwipeMes } from './useSwipeMes'
 
 /** Data de hoje resolvida uma vez (evita chamada instável de Date no render). */
 const HOJE_ISO = isoDeHoje()
@@ -68,6 +69,12 @@ export default function ResumoDesignacao({
   const [gerarAberto, setGerarAberto] = useState(false)
   const [limparAberto, setLimparAberto] = useState(false)
   const [verCompletaAberto, setVerCompletaAberto] = useState(false)
+  const swipeMes = useSwipeMes({
+    setor: 'CAMPO',
+    ano,
+    mes,
+    aoMudarData,
+  })
 
   const ehMesAtual = ano === HOJE_ANO && mes === HOJE_MES - 1
 
@@ -168,16 +175,21 @@ export default function ResumoDesignacao({
   ]
 
   return (
-    <div className="space-y-6">
+    <div
+      className="swipe-mes-conteudo relative touch-pan-y space-y-6"
+      onPointerDown={swipeMes.aoIniciarGesto}
+      onPointerUp={swipeMes.aoFinalizarGesto}
+      onPointerCancel={swipeMes.aoCancelarGesto}
+    >
       {/* Seletor único de mês + menu ⋮ (status agora vive junto da lista). */}
       <CabecalhoDesignacao
         ano={ano}
         mes={mes}
-        aoMudarData={aoMudarData}
+        aoMudarData={swipeMes.mudarData}
         status={status}
         acoes={acoesMenu}
         ocultarStatus
-        setorSwipe="CAMPO"
+        dicaSwipeVisivel={swipeMes.mostrarDica}
       />
 
       {destaque ? (
@@ -342,6 +354,13 @@ export default function ResumoDesignacao({
           aoLimparDesignacao()
         }}
       />
+      {swipeMes.direcaoTransicao ? (
+        <div
+          aria-hidden="true"
+          data-swipe-page-overlay
+          className={`swipe-pagina-overlay swipe-pagina-${swipeMes.direcaoTransicao}`}
+        />
+      ) : null}
     </div>
   )
 }

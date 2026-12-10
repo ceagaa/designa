@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Hand, Menu, MoreVertical } from 'lucide-react'
 import { MESES } from '../lib/constants'
 import { Modal } from './ui'
@@ -141,7 +141,7 @@ export function CabecalhoDesignacao({
   acoes,
   rotuloMenu = 'Ações da designação',
   ocultarStatus = false,
-  setorSwipe,
+  dicaSwipeVisivel = false,
 }: {
   ano: number
   mes: number
@@ -151,68 +151,20 @@ export function CabecalhoDesignacao({
   rotuloMenu?: string
   /** Esconde o chip de status (o status passa a aparecer junto da lista). */
   ocultarStatus?: boolean
-  /** Exibe a dica de swipe apenas na primeira visita a este setor. */
-  setorSwipe?: 'CAMPO' | 'AUDIO_VIDEO'
+  /** Exibe a dica de gesto lateral na navegação mensal. */
+  dicaSwipeVisivel?: boolean
 }) {
-  const [mostrarDicaSwipe, setMostrarDicaSwipe] = useState(false)
-  const toqueInicial = useRef<{ x: number; y: number } | null>(null)
-
-  useEffect(() => {
-    if (!setorSwipe) return undefined
-
-    const chaveDica = `designa:dica-swipe-mes:${setorSwipe}`
-    if (localStorage.getItem(chaveDica)) return undefined
-
-    const frame = requestAnimationFrame(() => {
-      setMostrarDicaSwipe(true)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [setorSwipe])
-
-  function dispensarDicaSwipe() {
-    if (setorSwipe) localStorage.setItem(`designa:dica-swipe-mes:${setorSwipe}`, '1')
-    setMostrarDicaSwipe(false)
-  }
-
   function mudarMes(direcao: -1 | 1) {
-    dispensarDicaSwipe()
     const novoMes = mes + direcao
     if (novoMes < 0) aoMudarData(ano - 1, 11)
     else if (novoMes > 11) aoMudarData(ano + 1, 0)
     else aoMudarData(ano, novoMes)
   }
 
-  function iniciarSwipe(evento: React.PointerEvent<HTMLDivElement>) {
-    if (
-      evento.pointerType === 'mouse' ||
-      (evento.target instanceof Element && evento.target.closest('button'))
-    ) {
-      return
-    }
-    toqueInicial.current = { x: evento.clientX, y: evento.clientY }
-  }
-
-  function finalizarSwipe(evento: React.PointerEvent<HTMLDivElement>) {
-    const inicio = toqueInicial.current
-    toqueInicial.current = null
-    if (!inicio) return
-
-    const deltaX = evento.clientX - inicio.x
-    const deltaY = evento.clientY - inicio.y
-    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return
-
-    mudarMes(deltaX < 0 ? 1 : -1)
-  }
-
   return (
     <header className="flex items-center justify-between gap-2">
       <div
-        className="relative flex min-w-0 flex-1 touch-pan-y items-center gap-1 rounded-xl bg-card p-1 shadow-sm"
-        onPointerDown={iniciarSwipe}
-        onPointerUp={finalizarSwipe}
-        onPointerCancel={() => {
-          toqueInicial.current = null
-        }}
+        className="relative flex min-w-0 flex-1 items-center gap-1 rounded-xl bg-card p-1 shadow-sm"
       >
         <button
           type="button"
@@ -233,7 +185,7 @@ export function CabecalhoDesignacao({
         >
           <ChevronRight className="size-5" aria-hidden="true" />
         </button>
-        {mostrarDicaSwipe ? (
+        {dicaSwipeVisivel ? (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-card px-3 py-2 text-xs font-semibold text-ink shadow-lg"

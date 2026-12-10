@@ -17,7 +17,7 @@ const CARDS: Record<SetorId, CardSetor> = {
 }
 
 const SETORES_EM_BREVE = [
-  { titulo: 'Arranjos de Pregação', icone: CalendarDays },
+  { titulo: 'Pregação Rural', icone: CalendarDays },
   { titulo: 'Visita Super. Circuito', icone: MapPinned },
 ] as const
 

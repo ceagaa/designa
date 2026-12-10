@@ -174,15 +174,17 @@ async function validarSwipeMes(setor) {
   const chaveDica = `designa:dica-swipe-mes:${setor === 'campo' ? 'CAMPO' : 'AUDIO_VIDEO'}`
   await dica.waitFor({ timeout: 8000 })
 
+  const superficieSwipe = page.locator('.swipe-mes-conteudo')
+  await superficieSwipe.waitFor({ timeout: 5000 })
   const seletorMes = page.locator('button[aria-label="Mês anterior"]').locator('..')
   const textoMes = seletorMes.locator('p')
   const mesInicial = (await textoMes.innerText()).trim()
-  await seletorMes.dispatchEvent('pointerdown', {
+  await superficieSwipe.dispatchEvent('pointerdown', {
     pointerType: 'touch',
     clientX: 240,
     clientY: 100,
   })
-  await seletorMes.dispatchEvent('pointerup', {
+  await superficieSwipe.dispatchEvent('pointerup', {
     pointerType: 'touch',
     clientX: 170,
     clientY: 102,
@@ -196,6 +198,8 @@ async function validarSwipeMes(setor) {
     { timeout: 5000 },
   )
   ck(`${setor}: gesto lateral troca o mês`, true)
+  await page.locator('[data-swipe-page-overlay]').waitFor({ timeout: 1000 })
+  ck(`${setor}: transição sobrepõe a página`, (await page.locator('[data-swipe-page-overlay]').count()) === 1)
   ck(
     `${setor}: primeira visita marca a dica após usar o gesto`,
     (await page.evaluate((chave) => localStorage.getItem(chave), chaveDica)) === '1',
@@ -203,12 +207,12 @@ async function validarSwipeMes(setor) {
   await dica.waitFor({ state: 'detached', timeout: 5000 })
 
   const mesSeguinte = await textoMes.innerText()
-  await seletorMes.dispatchEvent('pointerdown', {
+  await superficieSwipe.dispatchEvent('pointerdown', {
     pointerType: 'touch',
     clientX: 170,
     clientY: 100,
   })
-  await seletorMes.dispatchEvent('pointerup', {
+  await superficieSwipe.dispatchEvent('pointerup', {
     pointerType: 'touch',
     clientX: 240,
     clientY: 102,
@@ -350,7 +354,7 @@ try {
   ck('home: card TPL', (await page.locator('button:has-text("Testemunho Público Local")').count()) > 0)
   ck(
     'home: novos departamentos aparecem desativados Em breve',
-    (await page.getByRole('button', { name: /Arranjos de Pregação.*Em breve/ }).isDisabled()) &&
+    (await page.getByRole('button', { name: /Pregação Rural.*Em breve/ }).isDisabled()) &&
       (await page.getByRole('button', { name: /Visita Super\. Circuito.*Em breve/ }).isDisabled()),
   )
   await shot('02-home')
@@ -823,10 +827,10 @@ try {
   // ---------- 11) AVI: resumo + ajustar + gerar + PDF ----------
   await page.click('button:has-text("Áudio, Vídeo & Indicadores")')
   await page.waitForSelector('button[aria-label="Ações da designação"]', { timeout: 15000 })
-  await validarSwipeMes('avi')
   // A tela abre na hora; espere o setor terminar de carregar (skeleton sumir) antes
   // de decidir trocar de mês, senão a ação é ignorada em silêncio.
   await page.waitForSelector('section.h-\\[15rem\\]', { state: 'hidden', timeout: 20000 })
+  await validarSwipeMes('avi')
   let temHeroAvi =
     (await page.locator('text=/Próxima reunião|Primeira reunião/').count()) > 0
   if (!temHeroAvi) {
