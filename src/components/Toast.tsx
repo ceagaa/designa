@@ -9,7 +9,7 @@ export type Aviso = { texto: string; tipo: TipoToast } | null
 
 const ESTILOS: Record<TipoToast, { caixa: string; Icone: LucideIcon }> = {
   sucesso: { caixa: 'bg-toast text-toast-texto', Icone: CheckCircle2 },
-  remocao: { caixa: 'bg-secondary-600 text-white', Icone: Trash },
+  remocao: { caixa: 'bg-amber text-amber-ink', Icone: Trash },
   erro: { caixa: 'bg-perigo text-white', Icone: TriangleAlert },
 }
 
@@ -44,7 +44,7 @@ export default function Toast({ aviso, aoFechar }: { aviso: Aviso; aoFechar: () 
       <div
         key={`${aviso.tipo}:${aviso.texto}`}
         role={aviso.tipo === 'erro' ? 'alert' : 'status'}
-        className={`toast pointer-events-auto flex items-center gap-3 rounded-2xl px-4 py-3.5 shadow-toast ${caixa}`}
+        className={`toast pointer-events-auto flex items-center gap-3 rounded-2xl px-4 py-3.5 ${caixa}`}
       >
         <Icone className="size-5 shrink-0" aria-hidden="true" />
         <p className="min-w-0 flex-1 text-sm font-bold">{aviso.texto}</p>

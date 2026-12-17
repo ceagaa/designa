@@ -2,8 +2,12 @@ import type { Campo, Dirigente } from '../lib/dominio'
 import { useState } from 'react'
 import { Check, MapPin, Plus, Trash } from 'lucide-react'
 import { DIAS_SEMANA, HORARIOS_PADRAO, infoDia } from '../lib/constants'
-import { Botao, Input, Kicker, Modal, PopConfirm, Rotulo, Select, Vazio } from './ui'
+import { Botao, Input, Modal, PopConfirm, Rotulo, Select, SelectHora, Vazio } from './ui'
+import { BarraFixa } from './CabecalhoDesignacao'
 import { novoId } from '../lib/utilitarios'
+
+/** Valor do select "Quem ajuda" para marcar o dia sem ajudante. */
+const SEM_AJUDANTE = '__sem_ajudante__'
 
 type FormCampo = Partial<Campo> & {
   diaSemana: number
@@ -11,10 +15,18 @@ type FormCampo = Partial<Campo> & {
   local: string
   fixo: string | null
   ajudanteFixo: string | null
+  semAjudante: boolean
 }
 
 function vazio(): FormCampo {
-  return { diaSemana: 3, horario: '19:30', local: '', fixo: null, ajudanteFixo: null }
+  return {
+    diaSemana: 3,
+    horario: '19:30',
+    local: '',
+    fixo: null,
+    ajudanteFixo: null,
+    semAjudante: false,
+  }
 }
 
 interface LocaisProps {
@@ -23,7 +35,7 @@ interface LocaisProps {
   aoAlterarCampos: (lista: Campo[]) => void
 }
 
-/** Página "Locais": cadastro de dias, horários e pontos de encontro. */
+/** Página "Dias de campo": cadastro de dias, horários e pontos de encontro. */
 export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisProps) {
   const [form, setForm] = useState<FormCampo | null>(null)
   const [erro, setErro] = useState('')
@@ -53,7 +65,8 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
       local: form.local.trim(),
       diaSemana: Number(form.diaSemana),
       fixo: form.fixo || null,
-      ajudanteFixo: form.ajudanteFixo || null,
+      ajudanteFixo: form.semAjudante ? null : form.ajudanteFixo || null,
+      semAjudante: form.semAjudante === true,
       id: form.id ?? novoId('campo'),
     }
 
@@ -83,6 +96,7 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
       diaSemana: Number(c.diaSemana),
       fixo: c.fixo ?? null,
       ajudanteFixo: c.ajudanteFixo ?? null,
+      semAjudante: c.semAjudante === true,
     })
   }
 
@@ -93,22 +107,22 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
 
   return (
     <div className="space-y-6">
-      <section className="space-y-3 pt-1">
-        <div className="flex items-end justify-between gap-3 px-1">
-          <div className="min-w-0">
-            <h1 className="text-[26px] font-bold tracking-tight text-ink">Locais e horários</h1>
-            <p className="mt-0.5 text-sm text-muted">
-              {campos.length
-                ? `${campos.length} ${campos.length === 1 ? 'dia ativo' : 'dias ativos'} na programação`
-                : 'Cadastre os dias em que a equipe sai ao campo'}
-            </p>
-          </div>
-        </div>
+      <section className="rounded-2xl border border-line bg-card p-4">
+        <h2 className="text-lg font-semibold text-ink">Como funciona</h2>
+        <p className="mt-1 text-sm text-muted">
+          Cada linha daqui vira uma data na escala do mês. Com a designação fixa em Configurações,
+          o voluntário de “Quem dirige” sai em todas as datas deste dia e o de “Quem ajuda”
+          acompanha como ajudante; com “Rodízio automático”, o rodízio escolhe um ajudante elegível
+          a cada data. Em “Sem ajudante”, o dia fica só com o voluntário. Sem a designação fixa,
+          voluntário e ajudante continuam em rodízio.
+        </p>
+      </section>
 
+      <section className="space-y-3">
         <div className="flex flex-col gap-2">
           {ordenados.map((c) => {
             const fixo = ativos.find((d) => d.id === c.fixo)
-            const ajuda = ativos.find((d) => d.id === c.ajudanteFixo)
+            const ajuda = c.semAjudante ? null : ativos.find((d) => d.id === c.ajudanteFixo)
             return (
               <article
                 key={c.id}
@@ -122,7 +136,7 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
                     abrirCampo(c)
                   }
                 }}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-card p-4 text-left shadow-sm transition-all hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-card p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
               >
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-tint text-teal">
@@ -143,20 +157,17 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
                         Ajuda: {ajuda.nome}
                       </span>
                     ) : null}
+                    {c.semAjudante ? (
+                      <span className="mt-0.5 text-[13px] font-semibold text-muted">
+                        Sem ajudante
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               </article>
             )
           })}
 
-          <button
-            type="button"
-            onClick={() => abrir(vazio())}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-tint px-4 py-3.5 text-sm font-semibold text-teal shadow-sm transition-colors active:bg-canvas"
-          >
-            <Plus className="size-5" aria-hidden="true" />
-            Adicionar ponto de encontro
-          </button>
         </div>
 
         {!ordenados.length ? (
@@ -171,14 +182,6 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
             }
           />
         ) : null}
-
-        <Kicker className="block px-1 pt-2 text-muted">Como funciona</Kicker>
-        <p className="px-1 text-[13px] text-muted">
-          Cada linha daqui vira uma data na escala do mês. Com a designação fixa ligada em
-          Configurações, o voluntário de “Quem dirige” sai em todas as datas deste dia e o de
-          “Quem ajuda” acompanha como ajudante, e deixando em branco, o dia sai sem ajudante. Sem
-          a designação fixa, voluntário e ajudante continuam em rodízio.
-        </p>
       </section>
 
       <Modal
@@ -189,7 +192,7 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
 
       >
         {form ? (
-          <div className="space-y-4 px-5 py-4">
+          <div className="space-y-4 px-4 py-4">
             <div>
               <Rotulo htmlFor="campo-dia">Dia da semana</Rotulo>
               <Select
@@ -207,19 +210,12 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
 
             <div>
               <Rotulo htmlFor="campo-hora">Horário</Rotulo>
-              <Input
+              <SelectHora
                 id="campo-hora"
-                type="time"
                 value={form.horario}
-                onChange={(e) => setForm({ ...form, horario: e.target.value })}
-                list="horarios-campo"
-                enterKeyHint="next"
+                sugestoes={horarios}
+                aoMudar={(hora) => setForm({ ...form, horario: hora })}
               />
-              <datalist id="horarios-campo">
-                {horarios.map((h) => (
-                  <option key={h} value={h} />
-                ))}
-              </datalist>
             </div>
 
             <div>
@@ -249,7 +245,9 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
                 ))}
               </Select>
               <p className="mt-1.5 text-[13px] text-muted">
-                Com a designação fixa ligada, este voluntário sai em todas as datas deste dia.
+                {form.fixo
+                  ? 'Com a designação fixa, este voluntário sai em todas as datas deste dia.'
+                  : 'O rodízio escolhe o voluntário a cada data.'}
               </p>
             </div>
 
@@ -257,10 +255,18 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
               <Rotulo htmlFor="campo-ajudante">Quem ajuda</Rotulo>
               <Select
                 id="campo-ajudante"
-                value={form.ajudanteFixo ?? ''}
-                onChange={(e) => setForm({ ...form, ajudanteFixo: e.target.value || null })}
+                value={form.semAjudante ? SEM_AJUDANTE : form.ajudanteFixo ?? ''}
+                onChange={(e) => {
+                  const valor = e.target.value
+                  if (valor === SEM_AJUDANTE) {
+                    setForm({ ...form, semAjudante: true, ajudanteFixo: null })
+                    return
+                  }
+                  setForm({ ...form, semAjudante: false, ajudanteFixo: valor || null })
+                }}
               >
-                <option value="">Sem ajudante</option>
+                <option value="">Rodízio automático</option>
+                <option value={SEM_AJUDANTE}>Sem ajudante</option>
                 {ativos.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.nome}
@@ -268,8 +274,11 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
                 ))}
               </Select>
               <p className="mt-1.5 text-[13px] text-muted">
-                Com a designação fixa ligada, este voluntário ajuda em todas as datas
-                deste dia. Em branco, o rodízio escolhe um ajudante elegível.
+                {form.semAjudante
+                  ? 'Este dia não recebe ajudante: a escala sai só com o voluntário.'
+                  : form.ajudanteFixo
+                    ? 'Com a designação fixa, este voluntário ajuda em todas as datas deste dia.'
+                    : 'O rodízio escolhe um ajudante elegível a cada data.'}
               </p>
             </div>
 
@@ -309,6 +318,19 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
           setExcluindo(null)
         }}
       />
+
+      {/* Barra fixa acima da Bottom Nav: novo dia de campo em largura total. */}
+      <BarraFixa>
+        <Botao
+          variante="primario"
+          aria-label="Novo dia de campo"
+          className="w-full py-3.5 text-base"
+          onClick={() => abrir(vazio())}
+        >
+          <Plus className="size-5" aria-hidden="true" />
+          Novo dia de campo
+        </Botao>
+      </BarraFixa>
     </div>
   )
 }

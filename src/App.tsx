@@ -1,4 +1,4 @@
-import type { AbaNav, Estado, RegistroMes, Tela, Usuario } from './lib/dominio'
+import type { AbaNav, ConfigEscala, Estado, RegistroMes, Tela, Usuario } from './lib/dominio'
 import { pertenceAoSetor } from './lib/dominio'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AppHeader from './components/AppHeader'
@@ -6,7 +6,7 @@ import type { Notificacao } from './components/SinoNotificacoes'
 import BottomNav from './components/BottomNav'
 import Toast from './components/Toast'
 import type { Aviso, TipoToast } from './components/Toast'
-import ConfigCampos from './components/ConfigCampos'
+import ConfigCampos, { ConfigGeracao, ConfigRegras } from './components/ConfigCampos'
 import {
   TelaAjustes,
   TelaConta,
@@ -107,8 +107,13 @@ const ABA_DA_TELA: Record<Tela, AbaNav> = {
   ajustesConta: 'ajustes',
   ajustesNotificacoes: 'ajustes',
   ajustesCampo: 'ajustes',
+  ajustesCampoRegras: 'ajustes',
+  ajustesCampoGeracao: 'ajustes',
   ajustesAvi: 'ajustes',
   ajustesTpl: 'ajustes',
+  ajustesTplPontos: 'ajustes',
+  ajustesTplLocais: 'ajustes',
+  ajustesTplEscala: 'ajustes',
   locais: 'ajustes',
 }
 
@@ -636,13 +641,23 @@ export default function App() {
                           ? 'Notificações'
                           : tela === 'ajustesCampo'
                             ? 'Configurações · Campo'
-                            : tela === 'ajustesAvi'
-                              ? 'Configurações · AVI'
-                              : tela === 'ajustesTpl'
-                                ? 'Configurações · TPL'
-                                : tela === 'locais'
-                                  ? 'Locais de campo'
-                                  : 'Designações'
+                            : tela === 'ajustesCampoRegras'
+                              ? 'Regras do Rodízio'
+                              : tela === 'ajustesCampoGeracao'
+                                ? 'Geração automática'
+                                : tela === 'ajustesAvi'
+                                  ? 'Configurações · AVI'
+                                  : tela === 'ajustesTpl'
+                                    ? 'Configurações · TPL'
+                                    : tela === 'ajustesTplPontos'
+                                      ? 'Pontos de apoio'
+                                      : tela === 'ajustesTplLocais'
+                                        ? 'Locais'
+                                        : tela === 'ajustesTplEscala'
+                                          ? 'Escala'
+                                          : tela === 'locais'
+                                            ? 'Locais de campo'
+                                            : 'Designações'
 
   const aoVoltarHeader =
     tela === 'montagem'
@@ -651,15 +666,36 @@ export default function App() {
         ? () => setTela('designacoes')
         : tela === 'avi' || tela === 'tpl'
           ? () => (voltarAjuste.current ? voltarAjuste.current() : setTela('designacoes'))
-          : tela === 'ajustesCampo' || tela === 'ajustesAvi' || tela === 'ajustesTpl'
-            ? () => setTela('ajustesDepartamentos')
-            : tela === 'ajustesDepartamentos' || tela === 'ajustesConta' || tela === 'ajustesNotificacoes'
-              ? () => setTela('ajustes')
-              : tela === 'perfil'
-                ? () => setTela('designacoes')
-                : tela === 'locais'
-                  ? () => setTela(voltaLocais)
-                  : undefined
+          : tela === 'ajustesCampoRegras' || tela === 'ajustesCampoGeracao'
+            ? () => setTela('ajustesCampo')
+            : tela === 'ajustesTplPontos' ||
+                tela === 'ajustesTplLocais' ||
+                tela === 'ajustesTplEscala'
+              ? () => setTela('ajustesTpl')
+              : tela === 'ajustesCampo' || tela === 'ajustesAvi' || tela === 'ajustesTpl'
+                ? () => setTela('ajustesDepartamentos')
+                : tela === 'ajustesDepartamentos' ||
+                    tela === 'ajustesConta' ||
+                    tela === 'ajustesNotificacoes'
+                  ? () => setTela('ajustes')
+                  : tela === 'perfil'
+                    ? () => setTela('designacoes')
+                    : tela === 'locais'
+                      ? () => setTela(voltaLocais)
+                      : undefined
+
+  /** Atualiza um trecho da configuração da escala (páginas de config do Campo). */
+  const alterarConfigCampo = (patch: Partial<ConfigEscala>) =>
+    atualizar((e) => ({
+      ...e,
+      escalas: { ...e.escalas, _config: { ...e.escalas._config, ...patch } },
+    }))
+
+  /** Abre a tela de Locais a partir de Configurações · Campo (com volta para lá). */
+  const abrirLocaisCampo = () => {
+    setVoltaLocais('ajustesCampo')
+    setTela('locais')
+  }
 
   if (payloadVer) {
     return (
@@ -728,8 +764,10 @@ export default function App() {
     )
   }
 
+  const ehHomeDesignacoes = !tabelaAberta && tela === 'designacoes'
+
   return (
-    <div className="min-h-svh">
+    <div className="min-h-svh dark:bg-[#0B0F12]">
       {splash && !ehRotaPublica ? <Splash saindo={splash === 'saindo'} /> : null}
 
       <a className="skip-link" href="#conteudo">
@@ -738,6 +776,20 @@ export default function App() {
 
       <AppHeader
         titulo={tabelaAberta ? 'Tabela completa' : tituloHeader}
+        compacto={
+          !tabelaAberta &&
+          [
+            'designacoes',
+            'campo',
+            'montagem',
+            'pessoas',
+            'perfil',
+            'ajustesConta',
+            'ajustesNotificacoes',
+            'avi',
+            'tpl',
+          ].includes(tela)
+        }
         notificacoes={
           // A leitura de ref (filaDeGravacao) só acontece no clique, em handler
           // assíncrono, nunca durante o render.
@@ -748,20 +800,21 @@ export default function App() {
         aoVoltar={tabelaAberta ? () => setTabelaAberta(false) : aoVoltarHeader}
         aoAbrirPerfil={() => setTela('perfil')}
         aoSair={aoSair}
+        tituloDestaque={ehHomeDesignacoes}
       />
 
       <main
         id="conteudo"
         tabIndex={-1}
-        className={`mx-auto -mt-4 w-full rounded-t-[24px] bg-fundo px-5 pt-6 ${
+        className={`mx-auto w-full bg-fundo ${
           tabelaAberta
-            ? 'max-w-6xl pb-10'
-            : `max-w-md ${
-                ['campo', 'montagem', 'pessoas', 'avi', 'tpl'].includes(tela)
+            ? 'max-w-6xl px-4 pb-10 pt-6'
+            : `max-w-[640px] ${
+                ['campo', 'montagem', 'pessoas', 'avi', 'tpl', 'locais'].includes(tela)
                   ? // Telas com barra fixa acima da Bottom Nav precisam de respiro.
                     'pb-40'
                   : 'pb-28'
-              }`
+              } ${ehHomeDesignacoes ? 'px-5 pt-4 dark:bg-[#0B0F12]' : 'px-4 pt-6'}`
         }`}
       >
         <h2 className="sr-only">{tabelaAberta ? 'Tabela completa' : tituloHeader}</h2>
@@ -916,20 +969,24 @@ export default function App() {
 
         {tela === 'ajustesCampo' ? (
           <ConfigCampos
+            aoIrParaLocais={abrirLocaisCampo}
+            aoIrParaRegras={() => setTela('ajustesCampoRegras')}
+            aoIrParaGeracao={() => setTela('ajustesCampoGeracao')}
+          />
+        ) : null}
+
+        {tela === 'ajustesCampoRegras' ? (
+          <ConfigRegras
             config={config}
             campos={campos}
+            aoAlterarConfig={alterarConfigCampo}
             aoIrParaPessoas={() => setTela('pessoas')}
-            aoIrParaLocais={() => {
-              setVoltaLocais('ajustesCampo')
-              setTela('locais')
-            }}
-            aoAlterarConfig={(patch) =>
-              atualizar((e) => ({
-                ...e,
-                escalas: { ...e.escalas, _config: { ...e.escalas._config, ...patch } },
-              }))
-            }
+            aoIrParaLocais={abrirLocaisCampo}
           />
+        ) : null}
+
+        {tela === 'ajustesCampoGeracao' ? (
+          <ConfigGeracao config={config} aoAlterarConfig={alterarConfigCampo} />
         ) : null}
 
         {tela === 'avi' || tela === 'ajustesAvi' ? (
@@ -942,15 +999,38 @@ export default function App() {
           />
         ) : null}
 
-        {(tela === 'tpl' || tela === 'ajustesTpl') && usuario ? (
+        {(tela === 'tpl' ||
+          tela === 'ajustesTpl' ||
+          tela === 'ajustesTplPontos' ||
+          tela === 'ajustesTplLocais' ||
+          tela === 'ajustesTplEscala') &&
+        usuario ? (
           <TelaTpl
-            key={tela}
+            key={tela === 'tpl' ? 'tpl' : 'ajustesTpl'}
             slug={usuario.congregacao.slug}
             aoAvisar={avisar}
             aoIrParaPessoas={() => setTela('pessoas')}
             aoAbrirConfiguracao={() => setTela('ajustesTpl')}
             aoRegistrarVoltar={aoRegistrarVoltarAjuste}
-            modoConfiguracao={tela === 'ajustesTpl'}
+            modoConfiguracao={tela !== 'tpl'}
+            secaoConfig={
+              tela === 'ajustesTplPontos'
+                ? 'pontos'
+                : tela === 'ajustesTplLocais'
+                  ? 'locais'
+                  : tela === 'ajustesTplEscala'
+                    ? 'escala'
+                    : null
+            }
+            aoIrParaSecaoConfig={(secao) =>
+              setTela(
+                secao === 'pontos'
+                  ? 'ajustesTplPontos'
+                  : secao === 'locais'
+                    ? 'ajustesTplLocais'
+                    : 'ajustesTplEscala',
+              )
+            }
           />
         ) : null}
           </>

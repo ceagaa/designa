@@ -15,9 +15,9 @@ const ITENS: Record<AbaNav, ItemNav> = {
 }
 
 /**
- * Barra inferior fixa (4.4 do manual): fundo superfície, sombra para cima
- * (shadow-nav), z-30 e itens com ícone 20px dentro de círculo de 36px.
- * O item ativo ganha círculo primary-600 com ícone branco (stroke 2.3).
+ * Barra inferior fixa (spec 2): fundo sólido, divisor de 1px no topo,
+ * z-30 e altura de 64px + respiro de área segura. O item ativo ganha a
+ * pílula em teal; os inativos ficam em tom apagado.
  */
 export default function BottomNav({
   itens,
@@ -33,9 +33,9 @@ export default function BottomNav({
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed inset-x-0 bottom-0 z-30 bg-superficie pb-[max(env(safe-area-inset-bottom,0px),8px)] shadow-nav"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-superficie pb-[env(safe-area-inset-bottom,0px)] dark:border-white/[0.06] dark:bg-[#0B0F12]/95 dark:backdrop-blur-md"
     >
-      <ul className="mx-auto grid w-full max-w-md grid-cols-3 gap-1 px-2 pt-1">
+      <ul className="mx-auto flex h-16 w-full max-w-[640px] items-center justify-around px-2">
         {itens.map((id) => {
           const { rotulo, Icone } = ITENS[id]
           const ativa = aba === id
@@ -45,20 +45,28 @@ export default function BottomNav({
                 type="button"
                 aria-current={ativa ? 'page' : undefined}
                 onClick={() => aoMudar(id)}
-                className="flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-1.5 transition-colors hover:bg-neutro-100"
+                className={`flex w-24 flex-col items-center justify-center gap-1 py-1 transition-colors ${
+                  ativa
+                    ? 'text-primary-500 dark:text-[#2A7B88]'
+                    : 'text-neutro-500 hover:text-neutro-700 dark:text-gray-400 dark:hover:text-gray-200'
+                }`}
               >
                 <span
-                  className={`grid size-9 place-items-center rounded-full transition-colors ${
-                    ativa ? 'bg-primary-600 text-white' : 'text-neutro-800'
+                  className={`flex h-7 w-10 items-center justify-center rounded-full ${
+                    ativa ? 'bg-teal-solid text-white dark:bg-[#0D5C68]/40 dark:text-[#2A7B88]' : ''
                   }`}
                 >
                   <Icone
                     className="size-5"
-                    strokeWidth={ativa ? 2.3 : 1.8}
+                    strokeWidth={ativa ? 2 : 1.8}
                     aria-hidden="true"
                   />
                 </span>
-                <span className="w-full truncate text-center text-[11px] font-bold leading-none text-neutro-800">
+                <span
+                  className={`w-full truncate text-center text-[11px] ${
+                    ativa ? 'font-semibold' : 'font-medium'
+                  }`}
+                >
                   {rotulo}
                 </span>
               </button>

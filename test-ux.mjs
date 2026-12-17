@@ -365,19 +365,54 @@ try {
   ck('campo: estado vazio explica cadastro de dias', true)
   await shot('03-campo-vazio')
   await page.click('button:has-text("Configurar dias de campo")')
-  await page.waitForSelector('text=Locais e horários', { timeout: 15000 })
+  await page.waitForSelector('button:has-text("Novo dia de campo")', { timeout: 15000 })
 
   // ---------- 4) Adicionar o dia de hoje em Locais ----------
-  await page.click('button:has-text("Adicionar ponto de encontro")')
+  await page.click('button:has-text("Novo dia de campo")')
   await page.waitForSelector('#campo-dia', { timeout: 10000 })
   const opcoes = await page.locator('#campo-dia option').allTextContents()
   ck('locais: todos os dias disponiveis', opcoes.length === 7, opcoes.join('|'))
   await page.selectOption('#campo-dia', String(HOJE_IDX))
-  await page.fill('#campo-hora', '18:30')
+  await page.selectOption('#campo-hora', '18:30')
+  ck(
+    'locais: horário 24h vem da lista pronta',
+    (await page.inputValue('#campo-hora')) === '18:30' &&
+      (await page.locator('input[type="time"]').count()) === 0,
+  )
+  // "Outro horário…" troca a lista por um campo HH:MM (24h, sem AM/PM do sistema).
+  await page.selectOption('#campo-hora', { label: 'Outro horário…' })
+  await page.fill('#campo-hora', '19:45')
   await page.fill('#campo-local', 'Praça UX')
   await page.click('button:has-text("Salvar dia de campo")')
-  await page.waitForSelector('text=Locais e horários', { timeout: 10000 })
+  await page.waitForSelector('button:has-text("Novo dia de campo")', { timeout: 10000 })
   ck('locais: dia de hoje adicionado', (await page.locator('article:has-text("Praça UX")').count()) > 0)
+  ck('locais: horário personalizado gravado em 24h', (await page.locator('article:has-text("19:45")').count()) > 0)
+  // Volta para 18:30: os voluntários do teste só têm esse horário na ficha e o
+  // rodízio descarta quem não cobre o horário do dia (senão a geração fica vazia).
+  await page.locator('article:has-text("Praça UX")').first().click()
+  await page.waitForSelector('#campo-hora', { timeout: 10000 })
+  await page.selectOption('#campo-hora', '18:30')
+  await page.click('button:has-text("Salvar dia de campo")')
+  await page.waitForSelector('button:has-text("Novo dia de campo")', { timeout: 10000 })
+  ck('locais: dia de volta no horário 18:30', (await page.locator('article:has-text("18:30")').count()) > 0)
+  ck(
+    'locais: botão "Novo dia de campo" fixo acima da navegação',
+    (await page.locator('button[aria-label="Novo dia de campo"]').count()) === 1 &&
+      (await page.locator('button[aria-label="Novo dia de campo"]').evaluate((el) => getComputedStyle(el.closest('div.fixed') ?? el).position)) === 'fixed',
+  )
+  const temCardComoFunciona = (await page.locator('section:has(h2:text-is("Como funciona"))').count()) > 0
+  ck(
+    'locais: card "Como funciona" no topo',
+    temCardComoFunciona &&
+      (await page.locator('section:has(h2:text-is("Como funciona"))').evaluate((el) => {
+        const primeiroDia = document.querySelector('main article')
+        return Boolean(primeiroDia) && (el.compareDocumentPosition(primeiroDia) & Node.DOCUMENT_POSITION_FOLLOWING) > 0
+      })),
+  )
+  ck(
+    'locais: sem contador "dias ativos na programação"',
+    (await page.getByText(/dias? ativo?s? na programação/).count()) === 0,
+  )
   await shot('04-locais')
 
   // ---------- 5) Voluntários: criar 2 do Campo ----------
@@ -636,7 +671,7 @@ try {
   )
   ck('ajustes: lista de setores em Departamentos', (await page.locator('button:has-text("Saídas de Campo")').count()) > 0)
   await page.getByRole('button', { name: /Saídas de Campo/ }).click()
-  await page.waitForSelector('text=Configurações do setor Campo', { timeout: 10000 })
+  await page.waitForSelector('text=Regras do Rodízio', { timeout: 10000 })
   ck('ajustes: linha Campo abre configuracao do setor', true)
   ck(
     'ajustes: campo sem compartilhamento',
@@ -644,6 +679,38 @@ try {
       (await page.getByText('Aviso por WhatsApp', { exact: true }).count()) === 0 &&
       (await page.getByText('Gerar PDF da Escala Mensal', { exact: true }).count()) === 0,
   )
+
+  // A configuração do Campo virou lista: cada opção abre a sua página.
+  ck(
+    'ajustes campo: lista com Dias de campo, Regras do Rodízio e Geração automática',
+    (await page.locator('button:has-text("Dias de campo")').count()) > 0 &&
+      (await page.locator('button:has-text("Regras do Rodízio")').count()) > 0 &&
+      (await page.locator('button:has-text("Geração automática")').count()) > 0,
+  )
+  await page.locator('button:has-text("Regras do Rodízio")').first().click()
+  await page.waitForSelector('text=Evitar dias consecutivos', { timeout: 10000 })
+  ck('ajustes campo: Regras do Rodízio abre a página com os critérios', true)
+  ck(
+    'ajustes campo: Feriados está em Regras do Rodízio',
+    (await page.getByText('Ajustar horário nos feriados', { exact: true }).count()) > 0,
+  )
+  ck(
+    'ajustes campo: sem subtítulo "Critérios inteligentes"',
+    (await page.getByText('Critérios inteligentes para a geração automática da escala.', { exact: true }).count()) === 0,
+  )
+  await page.locator('header button[aria-label="Voltar"]').click()
+  await page.waitForSelector('button:has-text("Geração automática")', { timeout: 10000 })
+  await page.locator('button:has-text("Geração automática")').first().click()
+  await page.waitForSelector('text=Dia do disparo', { timeout: 10000 })
+  ck('ajustes campo: Geração automática abre a página do disparo', true)
+  ck(
+    'ajustes campo: geração sem textos de apoio removidos',
+    (await page.getByText('Quando a escala do mês seguinte é criada sozinha.', { exact: true }).count()) === 0 &&
+      (await page.getByText(/Todo mês no dia \d+/).count()) === 0 &&
+      (await page.getByText('A escala entra sozinha e os aparelhos inscritos recebem um aviso', { exact: true }).count()) === 0,
+  )
+  await page.locator('header button[aria-label="Voltar"]').click()
+  await page.waitForSelector('button:has-text("Regras do Rodízio")', { timeout: 10000 })
 
   // ---------- 7) Campo com HOJE destacado ----------
   await page.getByRole('button', { name: 'Designações', exact: true }).click()
@@ -1011,47 +1078,61 @@ try {
   await page.locator('button:has-text("Departamentos")').first().click()
   await page.waitForSelector('h1:has-text("Departamentos")', { timeout: 15000 })
   await page.getByRole('button', { name: /Testemunho Público Local/ }).click()
-  await page.waitForSelector('h3:has-text("Pontos de apoio")', { timeout: 15000 })
+  // A configuração do TPL abre na lista de opções (Pontos de apoio, Locais, Escala).
+  await page.waitForSelector('button:has-text("Pontos de apoio")', { timeout: 15000 })
   ck('ajustes TPL: sem abas Escala/Estrutura', (await page.getByRole('tab').count()) === 0)
   ck('tpl: sem seção Participantes', (await page.locator('h3:has-text("Participantes")').count()) === 0)
   ck('tpl: sem rótulo "movers"', (await page.locator('text=movers').count()) === 0)
+  ck(
+    'ajustes TPL: opções Pontos de apoio, Locais e Escala',
+    (await page.getByRole('button', { name: 'Pontos de apoio', exact: true }).count()) > 0 &&
+      (await page.getByRole('button', { name: 'Locais', exact: true }).count()) > 0 &&
+      (await page.getByRole('button', { name: 'Escala', exact: true }).count()) > 0,
+  )
 
-  await page.locator('section:has(h3:text-is("Pontos de apoio")) button:has-text("Adicionar ponto de apoio")').click()
-  await page.fill('#tpl-ponto-nome', 'Praça UX')
-  await page.locator('[role=dialog] button:has-text("Salvar")').click()
-  // O modal só fecha após a persistência; o item e o botão de período dependem
-  // do ponto já salvo, aguarde o estado real, não o texto do placeholder.
-  await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 20000 })
-  await page.waitForSelector('section:has(h3:text-is("Pontos de apoio")) li:has-text("Praça UX")', {
+  await page.getByRole('button', { name: 'Pontos de apoio', exact: true }).click()
+  await page.waitForSelector('button:has-text("Adicionar ponto de apoio"):not([disabled])', {
     timeout: 15000,
   })
+  await page.locator('button:has-text("Adicionar ponto de apoio")').click()
+  await page.fill('#tpl-ponto-nome', 'Praça UX')
+  await page.locator('[role=dialog] button:has-text("Salvar")').click()
+  // O modal só fecha após a persistência; o item depende do ponto já salvo,
+  // aguarde o estado real, não o texto do placeholder.
+  await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 20000 })
+  await page.waitForSelector('li:has-text("Praça UX")', { timeout: 15000 })
+  ck(
+    'tpl: ponto com menu ⋮ (editar/excluir)',
+    (await page.locator('li:has-text("Praça UX") button[aria-label^="Opções de"]').count()) > 0,
+  )
+  await shot('13-tpl-pontos')
+  await page.locator('header button[aria-label="Voltar"]').click()
+  await page.waitForSelector('button:has-text("Escala")', { timeout: 15000 })
+  await page.getByRole('button', { name: 'Escala', exact: true }).click()
   await page.waitForSelector(
-    'section:has(h3:text-is("Períodos e dias")) button:has-text("Adicionar período"):not([disabled])',
+    'button:has-text("Adicionar período"):not([disabled])',
     { timeout: 15000 },
   )
 
-  await page.locator('section:has(h3:text-is("Períodos e dias")) button:has-text("Adicionar período")').click()
+  await page.locator('button:has-text("Adicionar período")').click()
   // O modal abre com os turnos prontos; o horário manual (início/fim) só
   // aparece depois de marcar o dia e pedir "horário específico".
   await page.locator('[role=dialog] button:text-is("Sex")').click()
   await page.locator('[role=dialog] button:has-text("Adicionar horário específico")').click()
   await page.waitForSelector('#tpl-periodo-inicio', { timeout: 10000 })
-  await page.fill('#tpl-periodo-inicio', '09:00')
-  await page.fill('#tpl-periodo-fim', '12:00')
+  await page.selectOption('#tpl-periodo-inicio', '09:00')
+  await page.selectOption('#tpl-periodo-fim', '12:00')
   await page.locator('[role=dialog] button:has-text("Salvar")').click()
   // Assim como no ponto: o modal só some quando o período persiste.
   await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 20000 })
-  await page.waitForSelector(
-    'section:has(h3:text-is("Períodos e dias")) li:has-text("Sexta-Feira")',
-    { timeout: 15000 },
-  )
+  await page.waitForSelector('li:has-text("Sexta-Feira")', { timeout: 15000 })
   ck(
     'tpl: item cadastrado com menu ⋮ (editar/excluir)',
-    (await page.locator('section:has(h3:text-is("Períodos e dias")) button[aria-label^="Opções de"]').count()) > 0,
+    (await page.locator('li:has-text("Sexta-Feira") button[aria-label^="Opções de"]').count()) > 0,
   )
   ck(
     'tpl: período com horário específico mostra o horário',
-    (await page.locator('section:has(h3:text-is("Períodos e dias")) li:has-text("09:00 – 12:00")').count()) > 0,
+    (await page.locator('li:has-text("09:00 – 12:00")').count()) > 0,
   )
   await shot('13-tpl-estrutura')
 

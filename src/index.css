@@ -1,96 +1,118 @@
 @import 'tailwindcss';
 
 /*
- * Tokens do manual de UI/UX (UI-UX.md, seção 2).
+ * O tema escuro é controlado pela classe `.dark` no <html> (script anti-flash
+ * do index.html e src/lib/tema.ts), não pela preferência do sistema.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tokens do manual de UI/UX (DESIGN.md).
  *
- * A escala padrão do Tailwind v4 já bate com o manual (rounded-2xl = 16px,
- * rounded-3xl = 24px, spacing 0.25rem = gutter px-5 de 20px), por isso raios
- * e espaçamentos NÃO são sobrescritos aqui.
+ * Paleta dual-theme: canvas #F8F9FB/#0B1114, cards #FFFFFF/#131C21 com
+ * borda de 1px, primário teal #0D5C68 e âmbar #D48806. A hierarquia é
+ * feita só por camadas tonais e bordas nítidas — sem sombras, sem blur,
+ * sem translucência nas superfícies.
  *
  * As cores impressas (PDF) não moram aqui: vêm de CORES_PLANILHA em
  * lib/constants, aplicadas por estilo inline nos cards exportados.
  */
 @theme {
-  /* --- Escala da marca (2.1) --- */
-  --color-primary-50: #eef6f8;
-  --color-primary-100: #d6ebef;
-  --color-primary-200: #aed6de;
-  --color-primary-300: #7dbdca;
-  --color-primary-400: #58a4b5;
-  --color-primary-500: #4a90a2;
-  --color-primary-600: #3d7a8a;
-  --color-primary-700: #336474;
-  --color-primary-800: #2b525f;
-  --color-primary-900: #264651;
+  /* --- Escala teal (primário do spec: #0D5C68) --- */
+  --color-primary-50: #eff6f7;
+  --color-primary-100: #d9eaed;
+  --color-primary-200: #b3d6dc;
+  --color-primary-300: #83bcc6;
+  --color-primary-400: #4f9dab;
+  --color-primary-500: #0d5c68; /* foco (claro) e navegação ativa */
+  --color-primary-600: #0d5c68;
+  --color-primary-700: #0a4a54; /* hover claro / texto sobre tints */
+  --color-primary-800: #0a4a54;
+  --color-primary-900: #07343a;
 
-  --color-secondary-50: #fdf8ec;
-  --color-secondary-100: #f9edcd;
-  --color-secondary-500: #be8900;
-  --color-secondary-600: #a67700;
-  --color-secondary-700: #8a6400;
+  /* --- Âmbar (atenção, pendências e selos) --- */
+  --color-secondary-50: #fef3c7;
+  --color-secondary-100: #fde68a;
+  --color-secondary-500: #d48806;
+  --color-secondary-600: #b87a05;
+  --color-secondary-700: #92620a;
   --color-secondary-900: #5a4200;
 
-  --color-neutro-50: #fafafa;
-  --color-neutro-100: #f2f2f2;
-  --color-neutro-200: #e8e8e8;
-  --color-neutro-300: #d9d9d9;
-  --color-neutro-400: #b0b0b0;
-  --color-neutro-500: #8c8c8c;
-  --color-neutro-600: #6e6e6e;
-  --color-neutro-700: #4d4d4d;
-  --color-neutro-800: #333333;
-  --color-neutro-900: #1c1c1c;
+  /* --- Neutros em slate --- */
+  --color-neutro-50: #f8fafc;
+  --color-neutro-100: #f1f5f9;
+  --color-neutro-200: #e2e8f0;
+  --color-neutro-300: #cbd5e1;
+  --color-neutro-400: #94a3b8;
+  --color-neutro-500: #64748b;
+  --color-neutro-600: #475569;
+  --color-neutro-700: #334155;
+  --color-neutro-800: #1e293b;
+  --color-neutro-900: #0f172a;
 
-  --color-fundo: #f4f5f6;
-  --color-linha: #ededed;
-  --color-superficie: #ffffff;
-  --color-perigo: #d92d20;
-  --color-perigo-texto: #d92d20;
-  --color-perigo-fundo: #fdecea;
-  --color-perigo-hover: #b92318;
-  --color-primario-hover: #336474;
-  --color-toast: #1c1c1c;
+  /* --- Superfícies do spec (claro) --- */
+  --color-fundo: #f8f9fb; /* base canvas */
+  --color-linha: #e2e8f0;
+  --color-superficie: #ffffff; /* header, bottom nav, inputs */
+  --color-perigo: #dc2626;
+  --color-perigo-texto: #dc2626;
+  --color-perigo-fundo: #fee2e2;
+  --color-perigo-hover: #b91c1c;
+  --color-primario-hover: #0a4a54; /* hover dos botões primários */
+  --color-toast: #0f172a;
   --color-toast-texto: #ffffff;
 
   /*
-   * Semânticos já usados nos componentes: apontam para a escala acima, então
-   * trocar os valores repinta o app inteiro sem sufixos `dark:`.
+   * Semânticos já usados nos componentes: apontam para os valores acima,
+   * então trocar os tokens repinta o app inteiro sem sufixos `dark:`.
+   *
+   * `teal` é o acento (texto, ícones, bordas); `teal-solid` é o preenchimento
+   * com texto branco (botões, hero, chips ativos). No escuro o acento clareia
+   * (#90D1DE) e o preenchimento continua #0D5C68.
    */
-  --color-teal: #3d7a8a; /* primary-600: botões e destaques com texto branco */
-  --color-teal-deep: #2b525f; /* primary-800: ponta escura do gradiente do hero */
-  --color-teal-light: #58a4b5; /* primary-400 */
-  --color-teal-tint: #eef6f8; /* primary-50 */
+  --color-teal: #0d5c68;
+  --color-teal-solid: #0d5c68;
+  --color-teal-deep: #0a4a54; /* ponta escura dos blocos sobre o hero */
+  --color-teal-light: #4f9dab;
+  --color-teal-tint: #eff6f7; /* fundo dos ícones em destaque */
 
-  --color-surface: #f4f5f6; /* fundo da página */
-  --color-canvas: #f4f5f6;
+  --color-surface: #f8f9fb; /* fundo da página */
+  --color-canvas: #f8f9fb; /* tons de fundo e hovers */
   --color-card: #ffffff;
-  --color-paper: #ffffff;
+  --color-paper: #ffffff; /* botões e superfícies elevadas secundárias */
+  --color-chip: #f8f9fb; /* chips em repouso */
 
-  --color-ink: #1c1c1c;
-  --color-ink-soft: #6e6e6e;
-  --color-muted: #6e6e6e;
-  --color-faint: #8c8c8c;
+  --color-ink: #0f172a;
+  --color-ink-soft: #475569;
+  --color-muted: #64748b;
+  --color-faint: #94a3b8;
 
-  --color-line: #ededed;
-  --color-line-soft: #f2f2f2;
+  --color-line: #e2e8f0;
+  --color-line-soft: #f1f5f9;
 
-  --color-success: #0d825e;
-  --color-success-bg: #ecfdf5;
+  --color-success: #059669;
+  --color-success-bg: #d1fae5;
   --color-success-line: #a7f3d0;
-  --color-crimson: #d92d20; /* perigo: erros e ações destrutivas */
-  --color-crimson-bg: #fdecea;
-  --color-crimson-line: #f5c2be;
+  --color-crimson: #dc2626; /* perigo: erros e ações destrutivas */
+  --color-crimson-bg: #fee2e2;
+  --color-crimson-line: #fca5a5;
 
-  /* --- Tipografia (2.3): Nunito --- */
-  --font-sans: 'Nunito', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Nunito', system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Âmbar pronto para uso (badges e alertas) e texto sobre o preenchimento. */
+  --color-amber: #d48806;
+  --color-amber-bg: #fef3c7;
+  --color-amber-line: #fcd34d;
+  --color-amber-ink: #261b08;
 
-  /* --- Sombras (2.6) --- */
-  --shadow-nav: 0 -6px 24px rgba(0, 0, 0, 0.1);
-  --shadow-toast: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -4px rgba(0, 0, 0, 0.2);
-  --shadow-popover: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.25);
-  --shadow-fab: 0 10px 15px -3px rgba(38, 70, 81, 0.3), 0 4px 6px -4px rgba(38, 70, 81, 0.3);
-  --shadow-logo: 0 18px 44px rgba(15, 46, 56, 0.35);
+  /* --- Tipografia: Plus Jakarta Sans --- */
+  --font-sans: 'Plus Jakarta Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* --- Sem sombras: a hierarquia vem de bordas de 1px e tons sólidos --- */
+  --shadow-nav: none;
+  --shadow-toast: none;
+  --shadow-popover: none;
+  --shadow-fab: none;
+  --shadow-logo: none;
 
   /* --- Movimento (2.8): entrada/saída das folhas --- */
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -158,8 +180,9 @@
 @layer components {
   .cartao {
     background: var(--color-superficie);
-    border-radius: 20px;
-    padding: 20px;
+    border: 1px solid var(--color-line);
+    border-radius: 16px;
+    padding: 16px;
   }
 
   .titulo-secao {
@@ -184,22 +207,24 @@
     padding: 0.75rem 0;
   }
 
+  /* Inputs (spec 6): superfície sólida, borda de 1px e raio de 12px. */
   .campo {
     width: 100%;
-    border: 2px solid transparent;
-    border-radius: 16px;
-    background: var(--color-neutro-100);
-    padding: 14.4px 16.8px;
+    min-height: 48px;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background: var(--color-superficie);
+    padding: 12px 14px;
     font-family: inherit;
     font-size: 16px;
-    color: var(--color-neutro-900);
+    color: var(--color-ink);
     transition:
       background-color 150ms ease,
       border-color 150ms ease;
   }
 
   .campo::placeholder {
-    color: var(--color-neutro-500);
+    color: var(--color-muted);
   }
 
   .campo:focus {
@@ -208,22 +233,24 @@
     background: var(--color-superficie);
   }
 
+  /* Linha de ação (chip de largura total): 12px de raio e borda de 1px. */
   .linha-acao {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     min-height: 60px;
-    border-radius: 16px;
-    background: var(--color-neutro-100);
-    padding: 14px 17.6px;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background: var(--color-chip);
+    padding: 14px 16px;
     font-size: 16px;
     font-weight: 700;
     transition: background-color 150ms ease;
   }
 
   .linha-acao:hover {
-    background: var(--color-neutro-200);
+    background: var(--color-neutro-100);
   }
 
   /* Amplia a área de toque em 10px sem ocupar espaço no layout. */
@@ -294,11 +321,10 @@
     width: min(calc(100vw - 2.5rem), 400px);
     max-height: none;
     padding: 0;
-    border: 0;
+    border: 1px solid var(--color-line);
     border-radius: 24px;
     background: var(--color-superficie);
     color: var(--color-ink);
-    box-shadow: var(--shadow-popover);
   }
 
   .popconfirm::backdrop {
@@ -360,7 +386,6 @@
   z-index: 20;
   pointer-events: none;
   background: var(--color-fundo);
-  box-shadow: 0 0 24px rgb(0 0 0 / 14%);
   will-change: transform, opacity;
 }
 
@@ -514,19 +539,19 @@
 /*
  * Destaque de HOJE: borda "ao vivo" (anel pulsante) nos cards da
  * designação do dia atual, variante clara (fundo claro) e branca
- * (sobre o hero teal).
+ * (sobre o hero teal). É um anel de status, não uma sombra de elevação.
  */
 @keyframes anel-vivo {
   0%,
   100% {
     box-shadow:
-      0 0 0 2px rgba(74, 144, 162, 0.8),
-      0 0 0 6px rgba(74, 144, 162, 0.12);
+      0 0 0 2px rgba(13, 92, 104, 0.8),
+      0 0 0 6px rgba(13, 92, 104, 0.12);
   }
   50% {
     box-shadow:
-      0 0 0 2px rgba(74, 144, 162, 1),
-      0 0 14px 3px rgba(74, 144, 162, 0.45);
+      0 0 0 2px rgba(13, 92, 104, 1),
+      0 0 14px 3px rgba(13, 92, 104, 0.45);
   }
 }
 
@@ -559,8 +584,8 @@
   }
   .escala-hoje {
     box-shadow:
-      0 0 0 2px #4a90a2,
-      0 0 0 6px rgba(74, 144, 162, 0.12);
+      0 0 0 2px #0d5c68,
+      0 0 0 6px rgba(13, 92, 104, 0.12);
   }
   .escala-hoje-branco {
     box-shadow:
@@ -581,75 +606,141 @@
 }
 
 /*
- * Tema escuro (2.2): sobrescreve os tokens do @theme quando o <html> ganha a
- * classe `.dark` (definida pelo script anti-flash do index.html e por
+ * Tema escuro (DESIGN.md): sobrescreve os tokens do @theme quando o <html>
+ * ganha a classe `.dark` (definida pelo script anti-flash do index.html e por
  * src/lib/tema.ts). Como as utilidades do Tailwind v4 referenciam as
  * variáveis --color-*, trocar os valores aqui repinta o app inteiro.
  *
- * `primary-500/600`, `secondary-500/600` e `perigo` não mudam no escuro.
+ * Canvas #0B0F12, cards #14191D, campos #1C2227, header/nav #0B0F12/95,
+ * bordas #1F262B. O acento teal clareia para #90D1DE e o preenchimento
+ * primário continua #0D5C68 (hover/foco #136F7D).
  */
 html.dark {
-  --color-fundo: #0d0e10;
-  --color-linha: #2a2c2f;
-  --color-superficie: #17191c;
-  --color-primario-hover: #58a4b5;
-  --color-toast: #f2f4f6;
-  --color-toast-texto: #16181a;
-  --color-perigo-texto: #ff857c;
-  --color-perigo-fundo: #2a1614;
+  --color-fundo: #0b0f12;
+  --color-linha: #1f262b;
+  --color-superficie: #1a252c;
+  --color-primario-hover: #136f7d;
+  --color-toast: #e2e8f0;
+  --color-toast-texto: #0f172a;
+  --color-perigo-texto: #ef4444;
+  --color-perigo-fundo: #2a1215;
 
-  --color-neutro-50: #141517;
-  --color-neutro-100: #1e2023;
-  --color-neutro-200: #2b2e31;
-  --color-neutro-300: #3a3e42;
-  --color-neutro-400: #5c6167;
-  --color-neutro-500: #868c93;
-  --color-neutro-600: #a4aab1;
-  --color-neutro-700: #c6cbd1;
-  --color-neutro-800: #e4e7ea;
-  --color-neutro-900: #f4f6f8;
+  --color-neutro-50: #0b1114;
+  --color-neutro-100: #131c21;
+  --color-neutro-200: #1a252c;
+  --color-neutro-300: #1f262b;
+  --color-neutro-400: #33454f;
+  --color-neutro-500: #667b85;
+  --color-neutro-600: #9fb1b9;
+  --color-neutro-700: #b9c7cd;
+  --color-neutro-800: #dbe4e8;
+  --color-neutro-900: #f0f4f6;
 
-  --color-primary-50: #10262e;
-  --color-primary-100: #16333d;
-  --color-primary-200: #1e4654;
-  --color-primary-300: #2a6072;
-  --color-primary-700: #8fc7d4;
+  --color-primary-50: #0f2a31;
+  --color-primary-100: #14333b;
+  --color-primary-200: #1b4753;
+  --color-primary-300: #2e6b7c;
+  --color-primary-400: #4f9dab;
+  --color-primary-500: #136f7d; /* foco e navegação ativa no escuro */
+  --color-primary-600: #0d5c68;
+  --color-primary-700: #90d1de; /* texto de acento sobre tints */
+  --color-primary-800: #0a4a54; /* texto sobre selos brancos do hero */
+  --color-primary-900: #07343a;
 
-  --color-secondary-50: #2a2205;
-  --color-secondary-100: #3a2f08;
-  --color-secondary-500: #be8900;
-  --color-secondary-600: #a67700;
-  --color-secondary-700: #e3bc55;
+  --color-secondary-50: #261b08;
+  --color-secondary-100: #3a2a0c;
+  --color-secondary-500: #d48806;
+  --color-secondary-600: #b87a05;
+  --color-secondary-700: #e3a72c;
   --color-secondary-900: #5a4200;
 
-  --color-surface: #0d0e10;
-  --color-canvas: #0d0e10;
-  --color-card: #17191c;
-  --color-paper: #17191c;
+  --color-surface: #0b0f12;
+  --color-canvas: #0b0f12;
+  --color-card: #14191d;
+  --color-paper: #1c2227; /* botões secundários e superfícies elevadas */
+  --color-chip: #1c2227;
 
-  --color-ink: #f4f6f8;
-  --color-ink-soft: #a4aab1;
-  --color-muted: #a4aab1;
-  --color-faint: #868c93;
+  --color-ink: #f0f4f6;
+  --color-ink-soft: #9fb1b9;
+  --color-muted: #667b85;
+  --color-faint: #667b85;
 
-  --color-line: #2a2c2f;
-  --color-line-soft: #1e2023;
+  --color-line: #1f262b;
+  --color-line-soft: #1a1f23;
 
-  /* Continua aceitando texto branco (botões, chips, bandas). */
-  --color-teal: #3d7a8a;
-  --color-teal-deep: #1e4654;
-  --color-teal-light: #58a4b5;
-  --color-teal-tint: #16333d;
+  --color-success: #10b981;
+  --color-success-bg: #0a291e;
+  --color-success-line: #14523f;
 
-  --color-success: #3fb98c;
-  --color-success-bg: #0f2a23;
-  --color-success-line: #1d4f40;
+  --color-crimson: #ef4444;
+  --color-crimson-bg: #2a1215;
+  --color-crimson-line: #55242a;
 
-  --color-crimson: #ff857c;
-  --color-crimson-bg: #2a1614;
-  --color-crimson-line: #5a2f2f;
+  /* Continua aceitando texto branco nos preenchimentos (botões, chips). */
+  --color-teal: #90d1de;
+  --color-teal-solid: #0d5c68;
+  --color-teal-deep: #093841;
+  --color-teal-light: #90d1de;
+  --color-teal-tint: #12303a;
+
+  --color-amber: #d48806;
+  --color-amber-bg: #261b08;
+  --color-amber-line: #593b08;
+  --color-amber-ink: #261b08;
 
   color-scheme: dark;
+}
+
+/*
+ * Superfícies com cores exatas da referência (prints escuros), que difem
+ * ligeiramente dos tokens: campos #1C2227 com borda branca a 6% e foco
+ * teal #2A7B88; folhas e popups #14191D. Fora das camadas para vencer
+ * as regras em @layer components.
+ */
+html.dark .campo {
+  background: #1c2227;
+  border-color: rgba(255, 255, 255, 0.06);
+  color: #f3f4f6;
+}
+
+html.dark .campo::placeholder {
+  color: #6b7280;
+}
+
+html.dark .campo:focus {
+  background: #1c2227;
+  border-color: #2a7b88;
+}
+
+/* Foco do formulário da Congregação (referência: borda e anel #498896). */
+html.dark .campo-foco-claro:focus {
+  border-color: #498896;
+  box-shadow: 0 0 0 1px #498896;
+}
+
+/*
+ * Ficha do voluntário: o campo vai sobre o fundo do app (#0b0f12) com borda
+ * #1f262b, como na referência — em vez do cinza elevado dos demais formulários.
+ */
+html.dark .campo-ficha {
+  background: #0b0f12;
+  border-color: #1f262b;
+}
+
+/* Interruptor desligado com a pista cinza-700 da referência. */
+html.dark [role='switch'][aria-checked='false'] {
+  background-color: #374151;
+}
+
+html.dark .folha {
+  background: #14191d;
+  color: #f3f4f6;
+}
+
+html.dark .popconfirm {
+  background: #14191d;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f3f4f6;
 }
 
 /* O cartão impresso é sempre claro (fidelidade à planilha e ao PDF). */

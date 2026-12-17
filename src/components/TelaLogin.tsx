@@ -149,7 +149,7 @@ export default function TelaLogin({ aoEntrar }: { aoEntrar: (usuario: Usuario) =
   const ehCriar = modo === 'criar'
 
   return (
-    <div className="flex min-h-svh items-center justify-center px-5 py-8">
+    <div className="flex min-h-svh items-center justify-center px-4 py-8">
       <div className="mx-auto grid w-full max-w-5xl items-center gap-10 md:grid-cols-2 md:gap-16">
         <header className="text-center md:text-left">
           <h1 className="mx-auto w-fit md:mx-0">
@@ -170,18 +170,18 @@ export default function TelaLogin({ aoEntrar }: { aoEntrar: (usuario: Usuario) =
           </p>
         </header>
 
-        <div className="w-full max-w-md md:justify-self-end">
+        <div className="w-full max-w-[480px] md:justify-self-end">
           <div
             role="group"
             aria-label="Modo de acesso"
-            className="flex rounded-xl bg-card p-1 shadow-sm"
+            className="flex rounded-xl border border-line bg-card p-1"
           >
             <button
               type="button"
               aria-pressed={!ehCriar}
               onClick={() => trocarModo('entrar')}
               className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
-                !ehCriar ? 'bg-teal text-white shadow-sm' : 'text-muted hover:text-ink'
+                !ehCriar ? 'bg-teal-solid text-white' : 'text-muted hover:text-ink'
               }`}
             >
               Entrar
@@ -191,7 +191,7 @@ export default function TelaLogin({ aoEntrar }: { aoEntrar: (usuario: Usuario) =
               aria-pressed={ehCriar}
               onClick={() => trocarModo('criar')}
               className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
-                ehCriar ? 'bg-teal text-white shadow-sm' : 'text-muted hover:text-ink'
+                ehCriar ? 'bg-teal-solid text-white' : 'text-muted hover:text-ink'
               }`}
             >
               Criar conta

@@ -120,13 +120,15 @@ export default function ResumoDesignacao({
         : gerado
           ? {
               rotulo: `Gerada · ${pendentes} sem designação`,
-              estilo: 'bg-crimson-bg text-crimson',
-              ponto: 'bg-crimson',
+              estilo:
+                'bg-crimson-bg text-crimson dark:border dark:border-[#D48806]/30 dark:bg-[#D48806]/15 dark:text-[#D48806] dark:font-semibold',
+              ponto: 'bg-crimson dark:bg-[#D48806]',
             }
         : {
             rotulo: 'Pendente de montar',
-            estilo: 'bg-crimson-bg text-crimson',
-            ponto: 'bg-crimson animate-pulse',
+            estilo:
+              'bg-crimson-bg text-crimson dark:border dark:border-[#D48806]/30 dark:bg-[#D48806]/15 dark:text-[#D48806] dark:font-semibold',
+            ponto: 'bg-crimson animate-pulse dark:bg-[#D48806]',
           }
 
   const nomeDestaque = destaque ? porId.get(efetivas[destaque.key])?.nome : undefined
@@ -202,7 +204,8 @@ export default function ResumoDesignacao({
           local={destaque.campo.local}
           horario={destaque.campo.horario}
           ehHoje={Boolean(deHoje)}
-          rodape={<AvisoTerritorios />}
+          rodape={<AvisoTerritorios variante="interno" />}
+          variante="interno"
         />
       ) : (
         <section className="rounded-2xl border border-dashed border-line bg-card px-6 py-9 text-center">
@@ -224,9 +227,11 @@ export default function ResumoDesignacao({
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex min-w-0 items-center gap-2">
-              <h2 className="text-lg font-semibold text-ink">Próximos dias</h2>
+              <h2 className="text-lg font-semibold text-ink dark:text-base dark:font-bold dark:text-white">
+                Próximos dias
+              </h2>
               {pendentes > 0 ? (
-                <span className="shrink-0 rounded-full bg-line px-2 py-0.5 text-[11px] font-bold text-ink-soft">
+                <span className="shrink-0 rounded-full bg-line px-2 py-0.5 text-[11px] font-bold text-ink-soft dark:border dark:border-[#D48806]/30 dark:bg-[#D48806]/15 dark:text-[#D48806] dark:font-semibold">
                   {pendentes} pendência{pendentes === 1 ? '' : 's'}
                 </span>
               ) : null}
@@ -240,10 +245,11 @@ export default function ResumoDesignacao({
             </span>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             {lista.map((oc) => (
               <LinhaCampo
                 key={oc.key}
+                variante="interno"
                 item={{
                   key: oc.key,
                   iso: oc.iso,
@@ -267,11 +273,12 @@ export default function ResumoDesignacao({
         titulo="Escala completa"
         descricao={`Todos os dias de ${MESES[mes]} de ${ano}.`}
       >
-        <div className="space-y-2 px-5 pb-8 pt-2">
+        <div className="space-y-2 px-4 pb-8 pt-2">
           {ocorrencias.length ? (
             ocorrencias.map((oc) => (
               <LinhaCampo
                 key={oc.key}
+                variante="interno"
                 item={{
                   key: oc.key,
                   iso: oc.iso,
@@ -301,7 +308,7 @@ export default function ResumoDesignacao({
         focoAoAbrir="ultimo"
         descricao="O rodízio distribui os dias de campo conforme a configuração. Os ajustes manuais marcados na tabela são mantidos."
       >
-        <div className="space-y-3 px-5 pb-6 pt-1">
+        <div className="space-y-3 px-4 pb-6 pt-1">
           {semCampos ? (
             <p className="rounded-xl bg-crimson-bg px-3 py-2 text-[13px] text-ink">
               Cadastre os dias de campo primeiro (aba Locais).

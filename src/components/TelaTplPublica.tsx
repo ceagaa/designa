@@ -94,21 +94,21 @@ export default function TelaTplPublica({ slug }: { slug: string }) {
   const itemDestaque = destaque ? itemDe(destaque) : null
 
   return (
-    <div className="min-h-svh bg-fundo">
-      <header className="bg-primary-500 px-5 pb-8 pt-6 text-white">
-        <div className="mx-auto flex w-full max-w-md items-start gap-3">
+    <div className="min-h-svh bg-fundo dark:bg-[#0e1417]">
+      <header className="border-b border-line bg-superficie px-5 pb-4 pt-5 text-ink dark:border-[#232b30] dark:bg-[#0e1417]">
+        <div className="mx-auto flex w-full max-w-[640px] items-center gap-3.5">
           <span
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-primary-600"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-teal/30 bg-teal-tint text-teal dark:border-[#0d5c68]/30 dark:bg-[#0d5c68]/15 dark:text-[#2dd4bf]"
             aria-hidden="true"
           >
-            <BookOpen className="size-5" strokeWidth={1.8} />
+            <BookOpen className="size-5" strokeWidth={2} />
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-extrabold leading-snug tracking-tight text-white">
+            <h1 className="text-[17px] font-bold leading-snug tracking-tight text-ink dark:text-white">
               {TITULO_TPL}
               {congregacao ? `, ${congregacao}` : ''}
             </h1>
-            <p className="mt-0.5 text-xs font-semibold text-white/80">
+            <p className="mt-0.5 text-[13px] font-medium text-muted dark:text-slate-400">
               {ehHoje ? 'Designação de hoje' : 'Próximas designações'}
             </p>
           </div>
@@ -116,16 +116,16 @@ export default function TelaTplPublica({ slug }: { slug: string }) {
         </div>
       </header>
 
-      <main className="mx-auto -mt-4 w-full max-w-md rounded-t-[24px] bg-fundo px-5 pb-16 pt-6">
+      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pb-8 pt-5 space-y-6 dark:bg-[#0e1417]">
         {estado === 'carregando' ? (
           <div
-            className="flex items-center justify-center rounded-xl bg-card p-5 shadow-sm"
+            className="flex items-center justify-center rounded-xl border border-line bg-card p-5"
             aria-label="Carregando"
           >
             <Loader2 className="size-4 animate-spin text-teal" aria-hidden="true" />
           </div>
         ) : estado === 'erro' ? (
-          <div className="rounded-xl bg-card p-5 text-center shadow-sm">
+          <div className="rounded-xl border border-line bg-card p-5 text-center">
             <p className="text-sm text-muted">
               Não foi possível carregar esta lista. Verifique o link.
             </p>
@@ -142,11 +142,11 @@ export default function TelaTplPublica({ slug }: { slug: string }) {
             </Botao>
           </div>
         ) : estado === 'vazio' ? (
-          <div className="rounded-xl bg-card p-5 text-center shadow-sm">
+          <div className="rounded-xl border border-line bg-card p-5 text-center">
             <p className="text-sm text-muted">Ainda não há designações cadastradas neste link.</p>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-6">
             {itemDestaque ? (
               <CardHeroTpl
                 rotulo={ehHoje ? 'Designação de hoje' : 'Próxima designação'}
@@ -166,14 +166,16 @@ export default function TelaTplPublica({ slug }: { slug: string }) {
             )}
 
             {posteriores.length ? (
-              <section className="space-y-3">
-                <div className="flex items-end justify-between gap-2 px-1">
-                  <h2 className="text-lg font-semibold text-ink">Próximas designações</h2>
-                  <p className="text-[13px] text-muted">
+              <section>
+                <div className="mb-3 flex items-baseline justify-between gap-2 px-0.5">
+                  <h2 className="text-[16px] font-bold tracking-tight text-ink dark:text-white">
+                    Próximas designações
+                  </h2>
+                  <p className="text-[12px] font-medium text-muted dark:text-slate-400">
                     {posteriores.length} próxima{posteriores.length === 1 ? '' : 's'}
                   </p>
                 </div>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-3">
                   {posteriores.map((oc) => (
                     <LinhaTpl key={oc.key} item={itemDe(oc)} />
                   ))}
@@ -184,7 +186,7 @@ export default function TelaTplPublica({ slug }: { slug: string }) {
         )}
       </main>
 
-      <footer className="mx-auto w-full max-w-md px-5 pb-10 text-center text-xs font-semibold text-muted">
+      <footer className="mx-auto w-full max-w-[640px] px-4 pb-10 text-center text-xs font-semibold text-muted">
         Atualizado automaticamente · Designa
       </footer>
     </div>

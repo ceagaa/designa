@@ -26,10 +26,10 @@ function Bloco({
   className?: string
 }) {
   return (
-    <div className={`rounded-xl bg-white/10 px-3 py-2 backdrop-blur-sm ${className}`}>
-      <p className="text-[10px] font-bold uppercase tracking-wide text-white/60">{rotulo}</p>
+    <div className={`rounded-xl bg-teal-deep px-3 py-2 dark:border dark:border-[#1e7b89] dark:bg-[#146a77] dark:px-3.5 dark:py-2.5 ${className}`}>
+      <p className="text-[10px] font-bold uppercase tracking-wide text-white/70 dark:tracking-wider dark:text-white/80">{rotulo}</p>
       <p
-        className={`mt-0.5 truncate ${destaque ? 'text-[15px] font-bold' : 'text-sm font-semibold'}`}
+        className={`mt-0.5 truncate ${destaque ? 'text-[15px] font-bold' : 'text-sm font-semibold'} dark:text-white`}
       >
         {valor}
       </p>
@@ -40,12 +40,28 @@ function Bloco({
 /* ------------------------------- CAMPO ------------------------------- */
 
 /** Aviso do bloco Territórios, compartilhado entre admin e página pública. */
-export function AvisoTerritorios() {
+export function AvisoTerritorios({ variante = 'publico' }: { variante?: 'publico' | 'interno' }) {
+  const interno = variante === 'interno'
   return (
-    <div className="relative z-10 mt-2 flex items-center gap-2 rounded-xl border border-dashed border-white/45 bg-white/10 px-3 py-2.5 backdrop-blur-sm">
-      <Mapa className="size-4 shrink-0" aria-hidden="true" />
+    <div
+      className={`relative z-10 mt-2 flex items-center gap-2 rounded-xl border border-dashed px-3 py-2.5 ${
+        interno
+          ? 'border-line bg-canvas text-teal dark:rounded-2xl dark:border-[#498896]/30 dark:bg-[#0b0f12] dark:text-gray-200'
+          : 'border-white/45 bg-teal-deep text-white'
+      }`}
+    >
+      <Mapa
+        className={`size-4 shrink-0 ${interno ? 'dark:text-[#498896]' : ''}`}
+        aria-hidden="true"
+      />
       <span className="text-sm font-semibold">Territórios</span>
-      <span className="ml-auto rounded-full bg-white/25 px-2.5 py-0.5 text-[11px] font-bold tracking-wide">
+      <span
+        className={`ml-auto rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide ${
+          interno
+            ? 'bg-primary-50 text-teal dark:bg-[#0d5c68]/30 dark:text-[#498896]'
+            : 'bg-white text-teal-solid'
+        }`}
+      >
         Em breve
       </span>
     </div>
@@ -63,6 +79,7 @@ export function CardHeroCampo({
   horario,
   ehHoje,
   rodape,
+  variante = 'publico',
 }: {
   rotulo: string
   especial?: string | null
@@ -74,50 +91,126 @@ export function CardHeroCampo({
   ehHoje: boolean
   /** Bloco extra do administrador (ex.: Territórios). */
   rodape?: ReactNode
+  variante?: 'publico' | 'interno'
 }) {
+  const interno = variante === 'interno'
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-teal to-teal-deep p-6 text-white shadow-xl">
-      <div
-        className="pointer-events-none absolute -bottom-10 -right-8 size-44 rounded-full bg-white/10 blur-2xl"
-        aria-hidden="true"
-      />
+    <section
+      className={`relative overflow-hidden rounded-2xl ${
+        interno
+          ? 'border border-teal/20 bg-card p-4 text-ink dark:rounded-3xl dark:border-[#0d5c68]/50 dark:p-5'
+          : 'bg-teal-solid p-6 text-white dark:border dark:border-white/10 dark:p-5'
+      }`}
+    >
+      {interno ? (
+        <div
+          className="absolute -right-12 -top-12 hidden size-36 rounded-full bg-teal-deep/20 blur-2xl dark:block dark:bg-[#0d5c68]/20"
+          aria-hidden="true"
+        />
+      ) : null}
       <div className="relative z-10 flex items-center justify-between gap-3">
-        <Kicker className="text-white/80">{rotulo}</Kicker>
+        <Kicker className={interno ? 'text-amber dark:text-[#D48806]' : 'text-white/80'}>
+          {rotulo}
+        </Kicker>
         <span className="flex shrink-0 items-center gap-2">
           {especial ? (
-            <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-bold tracking-wide text-white">
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide ${
+                interno
+                  ? 'bg-amber-bg text-amber dark:border dark:border-[#D48806]/40 dark:bg-[#D48806]/15 dark:text-[#D48806]'
+                  : 'bg-white text-teal-solid dark:bg-[#D48806] dark:py-1 dark:text-white'
+              }`}
+            >
               {especial}
             </span>
           ) : null}
           {ehHoje ? (
-            <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold tracking-wide text-primary-800">
-              <span className="size-1.5 animate-pulse rounded-full bg-crimson" aria-hidden="true" />
+            <span
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide ${
+                interno
+                  ? 'bg-amber-bg text-amber dark:bg-[#D48806] dark:text-[#0b0f12]'
+                  : 'bg-white text-primary-800 dark:bg-[#D48806] dark:py-1 dark:text-white'
+              }`}
+            >
+              <span
+                className={`size-1.5 animate-pulse rounded-full ${
+                  interno ? 'bg-amber dark:bg-[#0b0f12]' : 'bg-crimson dark:bg-white'
+                }`}
+                aria-hidden="true"
+              />
               HOJE
             </span>
           ) : null}
-          <span className="rounded-full bg-white/15 px-3 py-0.5 text-xs font-bold tracking-wide text-white">
+          <span
+            className={`rounded-full px-3 py-0.5 text-xs font-bold tracking-wide ${
+              interno
+                ? 'bg-amber-bg text-amber dark:border dark:border-[#D48806]/40 dark:bg-[#D48806]/15 dark:text-[#D48806]'
+                : 'bg-teal-deep text-white dark:border dark:border-white/10 dark:bg-black/25 dark:px-2.5 dark:py-1 dark:text-[11px] dark:font-semibold dark:text-white'
+            }`}
+          >
             {dia}
           </span>
         </span>
       </div>
-      <div className="relative z-10 mt-3">
-        <p className="text-[34px] font-extrabold leading-tight sm:text-4xl">
+      <div className="relative z-10 mt-3 dark:mt-4">
+        <p
+          className={`text-[30px] font-extrabold leading-tight sm:text-4xl ${
+            interno ? 'text-ink dark:text-white' : 'dark:text-[32px] dark:leading-[1.1] dark:tracking-tight'
+          }`}
+        >
           {nome ?? 'Sem designação'}
         </p>
         {ajudante ? (
-          <p className="mt-0.5 text-sm text-white/75">
-            <span className="font-semibold text-white/60">Ajudante:</span> {ajudante}
+          <p
+            className={`mt-0.5 text-sm ${
+              interno
+                ? 'text-muted dark:text-gray-400'
+                : 'text-white/75 dark:mt-2.5 dark:font-medium dark:text-white/80'
+            }`}
+          >
+            <span
+              className={`font-semibold ${
+                interno ? 'text-ink-soft dark:font-medium dark:text-gray-200' : 'text-white/60 dark:text-white'
+              }`}
+            >
+              Ajudante:
+            </span>{' '}
+            {ajudante}
           </p>
         ) : null}
       </div>
       <div className="relative z-10 mt-4 grid grid-cols-2 gap-2">
-        <span className="flex min-w-0 items-center gap-2 rounded-xl bg-white/10 px-3 py-2 backdrop-blur-sm">
+        <span
+          className={`flex min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 ${
+            interno
+              ? 'bg-canvas text-teal dark:border dark:border-white/5 dark:bg-[#0b0f12] dark:text-[#498896]'
+              : 'bg-teal-deep dark:border dark:border-white/10 dark:bg-black/20'
+          }`}
+        >
           <MapPin className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate text-sm">{local}</span>
+          <span
+            className={`truncate ${
+              interno ? 'text-sm text-ink dark:text-xs dark:text-gray-200' : 'text-sm dark:text-[13px] dark:font-semibold dark:text-white'
+            }`}
+          >
+            {local}
+          </span>
         </span>
-        <span className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 backdrop-blur-sm">
+        <span
+          className={`flex items-center gap-2 rounded-xl px-3 py-2.5 ${
+            interno
+              ? 'bg-canvas text-teal dark:border dark:border-white/5 dark:bg-[#0b0f12] dark:text-[#498896]'
+              : 'bg-teal-deep dark:border dark:border-white/10 dark:bg-black/20'
+          }`}
+        >
           <Clock className="size-4 shrink-0" aria-hidden="true" />
-          <span className="text-sm">{horario}</span>
+          <span
+            className={`${
+              interno ? 'text-sm text-ink dark:text-xs dark:text-gray-200' : 'text-sm dark:text-[13px] dark:font-semibold dark:text-white'
+            }`}
+          >
+            {horario}
+          </span>
         </span>
       </div>
       {rodape}
@@ -141,26 +234,43 @@ export interface ItemListaCampo {
 }
 
 /** Linha de "Próximos dias" do Campo (idêntica no admin e na página pública). */
-export function LinhaCampo({ item }: { item: ItemListaCampo }) {
+export function LinhaCampo({
+  item,
+  variante = 'publico',
+}: {
+  item: ItemListaCampo
+  variante?: 'publico' | 'interno'
+}) {
+  const interno = variante === 'interno'
   const ehHoje = item.iso === HOJE_ISO
   return (
     <article
-      className={`flex w-full items-start gap-3 rounded-xl bg-card p-4 shadow-sm ${
+      className={`flex w-full items-center gap-3.5 rounded-xl border border-line bg-card p-4 dark:rounded-2xl dark:border ${
         ehHoje ? 'escala-hoje' : item.destaque && !ehHoje ? 'ring-2 ring-teal/35' : ''
-      }`}
+      } ${interno ? 'dark:border-white/5 dark:bg-[#14191d]' : 'dark:border-[#232c32] dark:bg-[#161c20]'}`}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-tint text-teal">
+      <span
+        className={`flex shrink-0 items-center justify-center rounded-xl bg-teal-tint text-teal dark:bg-[#0d5c68]/20 ${
+          interno
+            ? 'size-10 dark:border dark:border-[#498896]/20 dark:text-[#498896]'
+            : 'size-10 dark:size-11 dark:border dark:border-[#0d5c68]/30 dark:text-[#147a8a]'
+        }`}
+      >
         <CalendarDays className="size-5" aria-hidden="true" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           {ehHoje ? (
-            <span className="flex items-center gap-1 rounded-full bg-teal px-2 py-0.5 text-[11px] font-bold text-white">
+            <span className="flex items-center gap-1 rounded-full bg-teal-solid px-2 py-0.5 text-[11px] font-bold text-white">
               <span className="size-1.5 animate-pulse rounded-full bg-crimson" aria-hidden="true" />
               HOJE
             </span>
           ) : null}
-          <span className="font-semibold text-ink">
+          <span
+            className={`font-semibold text-ink dark:font-bold dark:text-white ${
+              interno ? '' : 'dark:text-[14px]'
+            }`}
+          >
             {nomeDiaCurto(item.diaSemana)}, {ddMm(item.iso)}
           </span>
           {item.especial ? (
@@ -168,19 +278,43 @@ export function LinhaCampo({ item }: { item: ItemListaCampo }) {
               {item.especial}
             </span>
           ) : null}
-          <span className="ml-auto flex min-w-0 items-center gap-1 text-muted">
+          <span
+            className={`ml-auto flex min-w-0 items-center gap-1 text-muted ${
+              interno
+                ? 'dark:text-xs dark:text-gray-400'
+                : 'dark:text-xs dark:font-medium dark:text-slate-400'
+            }`}
+          >
             <span className="shrink-0">{item.horario} -</span>
             <span className="truncate">{item.local}</span>
           </span>
         </span>
         <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           {item.nome ? (
-            <span className="text-[15px] font-bold text-teal">{item.nome}</span>
+            <span
+              className={`font-bold text-teal ${
+                interno
+                  ? 'text-[15px] dark:text-xs dark:font-semibold dark:text-[#498896]'
+                  : 'text-[15px] dark:text-[13px] dark:font-semibold dark:text-[#147a8a]'
+              }`}
+            >
+              {item.nome}
+            </span>
           ) : (
-            <span className="text-[15px] font-bold text-crimson">Sem designação</span>
+            <span className="text-[15px] font-bold text-crimson dark:font-medium dark:text-[#D48806]">
+              Sem designação
+            </span>
           )}
           {item.ajudante && item.nome ? (
-            <span className="text-[13px] font-medium text-faint">/ {item.ajudante}</span>
+            <span
+              className={`font-medium text-faint ${
+                interno
+                  ? 'text-[13px] dark:text-xs dark:text-gray-400'
+                  : 'text-[13px] dark:text-[13px] dark:text-slate-400'
+              }`}
+            >
+              / {item.ajudante}
+            </span>
           ) : null}
           {item.selo ? (
             <span className="ml-auto shrink-0 rounded-full bg-teal-tint px-2.5 py-0.5 text-[11px] font-bold text-teal">
@@ -214,14 +348,10 @@ export function CardHeroAvi({
   const faltam = total - designadas
   return (
     <section
-      className={`relative overflow-hidden rounded-2xl bg-gradient-to-br from-teal to-teal-deep p-6 text-white shadow-xl ${
+      className={`relative overflow-hidden rounded-2xl bg-teal-solid p-6 text-white ${
         ehHoje ? 'escala-hoje-branco' : ''
       }`}
     >
-      <div
-        className="pointer-events-none absolute -bottom-10 -right-8 size-44 rounded-full bg-white/10 blur-2xl"
-        aria-hidden="true"
-      />
       <div className="relative z-10 flex items-center justify-between gap-3">
         <Kicker className="text-white/80">{rotulo}</Kicker>
         {ehHoje ? (
@@ -243,7 +373,7 @@ export function CardHeroAvi({
         {linhas.map((linha) => (
           <div
             key={linha.id}
-            className="rounded-xl bg-white/10 px-3 py-2.5 backdrop-blur-sm"
+            className="rounded-xl bg-teal-deep px-3 py-2.5"
           >
             <p className="truncate text-[13px] font-semibold text-white/75">
               {linha.rotulo}
@@ -278,7 +408,7 @@ export function LinhaAvi({ item }: { item: ItemListaAvi }) {
   const ehHoje = item.iso === HOJE_ISO
   return (
     <article
-      className={`flex w-full items-start gap-3.5 rounded-xl bg-card p-5 shadow-sm ${
+      className={`flex w-full items-start gap-3.5 rounded-xl border border-line bg-card p-5 ${
         ehHoje ? 'escala-hoje' : ''
       }`}
     >
@@ -288,7 +418,7 @@ export function LinhaAvi({ item }: { item: ItemListaAvi }) {
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           {ehHoje ? (
-            <span className="flex items-center gap-1 rounded-full bg-teal px-2 py-0.5 text-[11px] font-bold text-white">
+            <span className="flex items-center gap-1 rounded-full bg-teal-solid px-2 py-0.5 text-[11px] font-bold text-white">
               <span className="size-1.5 animate-pulse rounded-full bg-crimson" aria-hidden="true" />
               HOJE
             </span>
@@ -340,6 +470,7 @@ export function CardHeroTpl({
   turno,
   local,
   nomes,
+  variante = 'publico',
 }: {
   rotulo: string
   dia: string
@@ -348,29 +479,66 @@ export function CardHeroTpl({
   turno: string
   local: string | null
   nomes: Array<string | null>
+  variante?: 'publico' | 'interno'
 }) {
+  const interno = variante === 'interno'
   const dupla = nomes.filter((n): n is string => Boolean(n))
+  if (interno) {
+    return (
+      <section className="relative overflow-hidden rounded-2xl border border-line bg-card p-5 text-ink dark:border-white/10 dark:bg-[#161c20]">
+        <div className="flex items-center justify-between gap-3">
+          <Kicker className="text-amber dark:text-[#D48806]">{rotulo}</Kicker>
+          <span className="flex shrink-0 items-center gap-2">
+            {ehHoje ? (
+              <span className="flex items-center gap-1.5 rounded-full bg-amber-bg px-2.5 py-1 text-[11px] font-bold tracking-wide text-amber dark:bg-[#D48806] dark:text-[#0b0f12]">
+                <span className="size-1.5 rounded-full bg-amber dark:bg-[#0b0f12]" aria-hidden="true" />
+                HOJE
+              </span>
+            ) : null}
+            <span className="rounded-full border border-amber/30 bg-amber-bg px-2.5 py-1 text-xs font-semibold text-amber dark:border-[#D48806]/30 dark:bg-[#D48806]/10 dark:text-[#D48806]">
+              {dia}
+            </span>
+          </span>
+        </div>
+        <h2 className="mt-3 text-xl font-extrabold leading-tight dark:text-2xl dark:font-bold dark:text-white">
+          {dupla.length ? dupla.join(' & ') : 'Sem designação'}
+        </h2>
+        <p className="mt-1 text-sm text-muted dark:text-gray-400">
+          Retirada:{' '}
+          <span className="font-semibold text-ink dark:font-medium dark:text-gray-200">{retirada}</span>
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <span className="flex min-w-0 items-center gap-2 rounded-xl bg-canvas px-3 py-2 text-teal dark:border dark:border-white/5 dark:bg-[#0b1114] dark:text-[#498896]">
+            <MapPin className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate text-sm text-ink dark:text-xs dark:font-medium dark:text-gray-200">
+              {local || 'A definir'}
+            </span>
+          </span>
+          <span className="flex items-center gap-2 rounded-xl bg-canvas px-3 py-2 text-teal dark:border dark:border-white/5 dark:bg-[#0b1114] dark:text-[#498896]">
+            <Clock className="size-4 shrink-0" aria-hidden="true" />
+            <span className="text-sm text-ink dark:text-xs dark:font-medium dark:text-gray-200">{turno}</span>
+          </span>
+        </div>
+      </section>
+    )
+  }
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-teal to-teal-deep p-6 text-white shadow-xl">
-      <div
-        className="pointer-events-none absolute -bottom-10 -right-8 size-44 rounded-full bg-white/10 blur-2xl"
-        aria-hidden="true"
-      />
+    <section className="relative overflow-hidden rounded-2xl bg-teal-solid p-6 text-white dark:border dark:border-[#197482] dark:p-4">
       <div className="relative z-10 flex items-center justify-between gap-3">
-        <Kicker className="text-white/80">{rotulo}</Kicker>
+        <Kicker className="text-white/80 dark:text-white/90">{rotulo}</Kicker>
         <span className="flex shrink-0 items-center gap-2">
           {ehHoje ? (
-            <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold tracking-wide text-primary-800">
-              <span className="size-1.5 animate-pulse rounded-full bg-crimson" aria-hidden="true" />
+            <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold tracking-wide text-primary-800 dark:bg-[#D48806] dark:text-white">
+              <span className="size-1.5 animate-pulse rounded-full bg-crimson dark:bg-white" aria-hidden="true" />
               HOJE
             </span>
           ) : null}
-          <span className="rounded-full bg-white/15 px-3 py-0.5 text-xs font-bold tracking-wide text-white">
+          <span className="rounded-full bg-teal-deep px-3 py-0.5 text-xs font-bold tracking-wide text-white dark:bg-[#09434c] dark:border dark:border-[#1c7b8a]">
             {dia}
           </span>
         </span>
       </div>
-      <div className="relative z-10 mt-4 grid grid-cols-2 gap-2">
+      <div className="relative z-10 mt-4 grid grid-cols-2 gap-2.5">
         <Bloco
           rotulo="Voluntários"
           valor={dupla.length ? dupla.join(' & ') : 'Sem designação'}
@@ -399,44 +567,96 @@ export interface ItemListaTpl {
 }
 
 /** Linha de "Próximos dias" do TPL (idêntica no admin e na página pública). */
-export function LinhaTpl({ item }: { item: ItemListaTpl }) {
+export function LinhaTpl({
+  item,
+  variante = 'publico',
+}: {
+  item: ItemListaTpl
+  variante?: 'publico' | 'interno'
+}) {
+  const interno = variante === 'interno'
   const ehHoje = item.iso === isoDeHoje()
   const dupla = item.nomes.filter((n): n is string => Boolean(n))
   return (
-    <article className="flex w-full items-start gap-3 rounded-xl bg-card p-4 shadow-sm">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-tint text-teal">
+    <article
+      className={`flex w-full items-start gap-3.5 rounded-xl border border-line bg-card p-4 dark:rounded-2xl dark:border dark:p-3.5 ${
+        interno ? 'dark:border-white/5 dark:bg-[#14191d]' : 'dark:border-[#232b30] dark:bg-[#161c20]'
+      }`}
+    >
+      <span
+        className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-tint text-teal ${
+          interno
+            ? 'dark:bg-[#0d5c68]/20 dark:border dark:border-[#498896]/20 dark:text-[#498896]'
+            : 'dark:bg-[#102b30] dark:border dark:border-[#173e45] dark:text-[#2ca3b5]'
+        }`}
+      >
         <CalendarDays className="size-5" aria-hidden="true" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           {ehHoje ? (
-            <span className="flex items-center gap-1 rounded-full bg-teal px-2 py-0.5 text-[11px] font-bold text-white">
-              <span className="size-1.5 animate-pulse rounded-full bg-crimson" aria-hidden="true" />
+            <span
+              className={`flex items-center gap-1 rounded-full bg-teal-solid px-2 py-0.5 text-[11px] font-bold text-white ${
+                interno
+                  ? 'dark:border dark:border-[#D48806]/30 dark:bg-[#D48806]/20 dark:text-[10px] dark:text-[#D48806]'
+                  : 'dark:bg-[#D48806] dark:text-[10px] dark:text-white'
+              }`}
+            >
+              <span
+                className={`size-1.5 animate-pulse rounded-full ${
+                  interno ? 'bg-crimson dark:bg-[#D48806]' : 'bg-crimson dark:bg-white'
+                }`}
+                aria-hidden="true"
+              />
               HOJE
             </span>
           ) : null}
-          <span className="font-semibold text-ink">
+          <span
+            className={`font-semibold text-ink dark:text-white ${
+              interno
+                ? 'dark:text-[14px] dark:font-semibold'
+                : 'dark:text-[14px] dark:font-bold'
+            }`}
+          >
             {nomeDiaCurto(item.diaSemana)}, {ddMm(item.iso)}
           </span>
-          <span className="ml-auto shrink-0 text-[13px] font-semibold text-ink">
+          <span
+            className={`ml-auto shrink-0 text-[13px] font-semibold text-ink ${
+              interno ? 'dark:text-[12px] dark:text-[#D48806]' : 'dark:text-[12px] dark:text-slate-300'
+            }`}
+          >
             {item.turno}
           </span>
         </span>
 
-        <span className="mt-1.5 block truncate text-[13px] font-semibold leading-snug text-ink">
+        <span
+          className={`mt-1.5 block truncate text-[13px] leading-snug font-semibold text-ink ${
+            interno ? 'dark:font-medium dark:text-gray-200' : 'dark:font-medium dark:text-slate-200'
+          }`}
+        >
           {item.retirada}
         </span>
 
         <span
           className={`mt-0.5 block break-words text-[15px] leading-snug ${
             dupla.length ? 'font-bold text-teal' : 'font-bold text-crimson'
+          } ${
+            dupla.length
+              ? interno
+                ? 'dark:text-[13px] dark:font-medium dark:text-[#498896]'
+                : 'dark:text-[13px] dark:font-semibold dark:text-[#2ca3b5]'
+              : 'dark:text-[13px] dark:font-medium dark:text-[#D48806]'
           }`}
         >
           {dupla.length ? dupla.join(' / ') : 'Sem designação'}
         </span>
 
         {item.local ? (
-          <span className="mt-0.5 block truncate text-[13px] leading-snug text-muted">
+          <span
+            className={`mt-0.5 block truncate text-[13px] leading-snug text-muted ${
+              interno ? 'dark:text-[12px] dark:text-gray-400' : 'dark:text-[12px] dark:text-slate-400'
+            }`}
+          >
             {item.local}
           </span>
         ) : null}

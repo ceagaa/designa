@@ -37,21 +37,21 @@ export default function TelaLegal({ tipo }: { tipo: TipoLegal }) {
 
   return (
     <div className="min-h-svh bg-fundo">
-      <header className="bg-primary-500 px-5 pb-8 pt-6 text-white">
-        <div className="mx-auto flex w-full max-w-md items-start gap-3">
+      <header className="border-b border-line bg-superficie px-4 pb-6 pt-6 text-ink">
+        <div className="mx-auto flex w-full max-w-[640px] items-start gap-3">
           <button
             type="button"
             aria-label="Voltar"
             onClick={voltar}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-primary-600 transition-colors hover:bg-white/90"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-teal-tint text-teal transition-colors hover:bg-neutro-200"
           >
             <ArrowLeft className="size-5" strokeWidth={1.8} aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-extrabold leading-snug tracking-tight text-white">
+            <h1 className="text-lg font-bold leading-snug tracking-tight text-ink">
               {doc.titulo}
             </h1>
-            <p className="mt-0.5 text-xs font-semibold text-white/80">
+            <p className="mt-0.5 text-xs font-semibold text-muted">
               Atualizado em {ATUALIZADO_EM}
             </p>
           </div>
@@ -59,7 +59,7 @@ export default function TelaLegal({ tipo }: { tipo: TipoLegal }) {
         </div>
       </header>
 
-      <main className="mx-auto -mt-4 w-full max-w-md rounded-t-[24px] bg-fundo px-5 pt-6 pb-16">
+      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pt-6 pb-16">
         <p className="mb-6 text-[15px] leading-[1.625] text-ink-soft">{doc.introducao}</p>
 
         <div className="flex flex-col gap-6">
@@ -101,7 +101,7 @@ export default function TelaLegal({ tipo }: { tipo: TipoLegal }) {
         <nav className="mt-8 flex flex-col gap-3" aria-label="Documentos legais">
           <a
             href={outro.rota}
-            className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl bg-card px-4 py-3 text-left shadow-sm transition-colors hover:bg-line-soft"
+            className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 text-left transition-colors hover:bg-line-soft"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-teal-tint text-teal">
@@ -118,7 +118,7 @@ export default function TelaLegal({ tipo }: { tipo: TipoLegal }) {
 
           <a
             href="/"
-            className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-line bg-paper px-5 py-3 text-sm font-bold text-ink transition-colors hover:border-teal hover:text-teal"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-paper px-5 py-3 text-sm font-bold text-ink transition-colors hover:border-teal hover:text-teal"
           >
             Voltar ao app
           </a>

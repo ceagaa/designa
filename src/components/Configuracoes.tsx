@@ -6,7 +6,6 @@ import {
   BookOpen,
   Building2,
   Check,
-  ChevronRight,
   Copy,
   Info,
   Link2,
@@ -35,7 +34,7 @@ import { ativarNotificacoes, enviarTestePush, estadoNotificacoes } from '../lib/
 import type { TipoToast } from './Toast'
 import type { Tema } from '../lib/tema'
 import { temaSalvo } from '../lib/tema'
-import { Botao, Input, Kicker, Modal, PopConfirm, Rotulo } from './ui'
+import { Botao, Input, Kicker, LinhaNav, Modal, PopConfirm, Rotulo } from './ui'
 import ModalInfo, { EscolherTema } from './ModalInfo'
 import { iniciais } from '../lib/utilitarios'
 
@@ -76,50 +75,6 @@ function textoTeste(resultado: ResultadoTestePush): string {
   return `${partes.join(' • ')}.`
 }
 
-/** Linha de lista padrão (separadores, sem cartão) com ícone + rótulo + seta. */
-function LinhaNav({
-  Icone,
-  rotulo,
-  descricao,
-  onClick,
-}: {
-  Icone: typeof Building2
-  rotulo: string
-  descricao?: string
-  onClick: () => void
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onClick}
-        className="flex min-h-[68px] w-full items-center gap-4 px-1 py-3 text-left transition-colors hover:bg-line-soft"
-      >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-tint text-teal">
-          <Icone className="size-5" strokeWidth={1.8} aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-bold text-ink">{rotulo}</span>
-          {descricao ? (
-            <span className="block text-[13px] text-muted">{descricao}</span>
-          ) : null}
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-faint" strokeWidth={2} aria-hidden="true" />
-      </button>
-    </li>
-  )
-}
-
-/** Cabeçalho padrão das subpáginas de Ajustes: kicker + título, sem descrição. */
-function CabecalhoSub({ titulo }: { titulo: string }) {
-  return (
-    <header>
-      <Kicker className="text-muted">Ajustes</Kicker>
-      <h1 className="mt-1 text-[26px] font-bold tracking-tight text-ink">{titulo}</h1>
-    </header>
-  )
-}
-
 /** Raiz de Ajustes: lista com separadores (Congregação, Departamentos, Conta, Notificações, Sobre o app). */
 export function TelaAjustes({
   usuario,
@@ -144,7 +99,7 @@ export function TelaAjustes({
 
   return (
     <div className="space-y-6">
-      <ul className="divide-y divide-line">
+      <ul className="space-y-3">
         {ehAdmin ? (
           <LinhaNav
             Icone={Building2}
@@ -161,6 +116,7 @@ export function TelaAjustes({
         <LinhaNav
           Icone={Bell}
           rotulo="Notificações"
+          indicador
           onClick={() => aoIrPara('ajustesNotificacoes')}
         />
         <LinhaNav
@@ -201,7 +157,7 @@ export function TelaAjustes({
         aoFechar={() => setAparenciaAberta(false)}
         titulo="Aparência"
       >
-        <div className="px-5 pb-8 pt-2">
+        <div className="px-4 pb-8 pt-2 dark:px-5 dark:pb-9 dark:pt-3">
           <EscolherTema tema={tema} aoMudarTema={setTema} />
         </div>
       </Modal>
@@ -244,11 +200,17 @@ function FormCongregacao({
   }
 
   return (
-    <div className="space-y-5 px-5 pb-8 pt-2">
+    <div className="space-y-5 px-4 pb-8 pt-2 dark:px-5 dark:pb-8">
       <div>
-        <Rotulo htmlFor="cfg-cong">Nome da congregação</Rotulo>
+        <Rotulo
+          htmlFor="cfg-cong"
+          className="dark:mb-2 dark:text-[13px] dark:normal-case dark:tracking-normal dark:text-gray-200"
+        >
+          Nome da congregação
+        </Rotulo>
         <Input
           id="cfg-cong"
+          className="campo-foco-claro dark:rounded-2xl dark:px-4 dark:py-3.5 dark:text-[15px]"
           value={nome}
           onChange={(e) => setNome(e.target.value)}
           placeholder="Ex.: Bancários"
@@ -258,9 +220,15 @@ function FormCongregacao({
         />
       </div>
       <div>
-        <Rotulo htmlFor="cfg-numero">Número da congregação (opcional)</Rotulo>
+        <Rotulo
+          htmlFor="cfg-numero"
+          className="dark:mb-2 dark:text-[13px] dark:normal-case dark:tracking-normal dark:text-gray-200"
+        >
+          Número da congregação (opcional)
+        </Rotulo>
         <Input
           id="cfg-numero"
+          className="campo-foco-claro dark:rounded-2xl dark:px-4 dark:py-3.5 dark:text-[15px]"
           value={numero}
           onChange={(e) => setNumero(e.target.value)}
           placeholder="Ex.: 12345"
@@ -272,7 +240,12 @@ function FormCongregacao({
           {erro}
         </p>
       ) : null}
-      <Botao variante="primario" className="w-full" disabled={salvando} onClick={salvar}>
+      <Botao
+        variante="primario"
+        className="w-full dark:py-3.5 dark:text-[15px] dark:font-semibold"
+        disabled={salvando}
+        onClick={salvar}
+      >
         <Check className="size-4" aria-hidden="true" />
         {salvando ? 'Salvando…' : 'Salvar congregação'}
       </Botao>
@@ -293,8 +266,7 @@ export function TelaDepartamentos({
 
   return (
     <div className="space-y-4">
-      <CabecalhoSub titulo="Departamentos" />
-      <ul className="divide-y divide-line">
+      <ul className="space-y-3">
         {setores.map((setor) => {
           const Icone = setor === 'CAMPO' ? MapPin : setor === 'AUDIO_VIDEO' ? Radio : BookOpen
           return (
@@ -302,7 +274,7 @@ export function TelaDepartamentos({
               key={setor}
               Icone={Icone}
               rotulo={ROTULO_SETOR[setor]}
-              descricao={DESCRICAO_SETOR[setor]}
+              destaque
               onClick={() => aoIrParaSetor(setor)}
             />
           )
@@ -454,40 +426,54 @@ export function TelaConta({
   }
 
   return (
-    <div className="space-y-6">
-      <CabecalhoSub titulo="Conta" />
-
-      <ul className="divide-y divide-line">
-        <li className="flex items-center gap-4 px-1 py-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-teal-tint text-sm font-bold text-primary-700">
-            {iniciais(usuario.nome)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-ink">{usuario.nome}</p>
-            <p className="truncate text-[13px] text-muted">{usuario.email}</p>
-          </div>
-          <span className="shrink-0 text-[13px] font-semibold text-muted">
-            {admin ? 'Administrador' : 'Ajudante'}
-          </span>
-        </li>
-      </ul>
+    <div className="space-y-6 dark:space-y-4">
+      <section className="overflow-hidden rounded-2xl border border-line bg-card dark:border dark:border-white/5 dark:bg-[#14191d]">
+        <ul className="divide-y divide-line dark:divide-white/5">
+          <li className="flex items-center gap-4 px-4 py-4 dark:gap-3.5 dark:rounded-2xl">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-teal-tint text-sm font-bold text-primary-700 dark:size-12 dark:border dark:border-[#498896]/30 dark:bg-[#0d5c68]/30 dark:text-[#498896]">
+              {iniciais(usuario.nome)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-ink dark:text-base dark:text-white">
+                {usuario.nome}
+              </p>
+              <p className="truncate text-[13px] text-muted dark:text-xs dark:text-gray-400">
+                {usuario.email}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full border border-amber/35 bg-amber-bg px-2.5 py-1 text-[12px] font-bold text-amber dark:border dark:border-[#D48806]/30 dark:bg-[#D48806]/15 dark:text-xs dark:font-semibold dark:text-[#D48806]">
+              {admin ? 'Administrador' : 'Ajudante'}
+            </span>
+          </li>
+        </ul>
+      </section>
 
       {admin ? (
         <>
-          <section className="space-y-2">
-            <h2 className="px-1 text-lg font-semibold text-ink">Convites de acesso</h2>
-            <p className="px-1 text-sm text-muted">
-              Convide ajudantes por link, com validade de 7 dias e uso único.
-            </p>
-            <ul className="divide-y divide-line">
+          <section className="space-y-3 rounded-2xl border border-line bg-card p-4 dark:border dark:border-white/5 dark:bg-[#14191d] dark:p-5">
+            <div className="px-1">
+              <h2 className="text-lg font-semibold text-ink dark:text-white">Convites de acesso</h2>
+              <p className="text-sm text-muted dark:mt-1 dark:text-gray-400 dark:leading-snug">
+                Convide ajudantes por link, com validade de 7 dias e uso único.
+              </p>
+            </div>
+            <ul className="divide-y divide-line dark:divide-white/5">
               {SETORES.map((setor) => (
-                <li key={setor} className="flex items-center justify-between gap-4 px-1 py-3.5">
+                <li
+                  key={setor}
+                  className="flex items-center justify-between gap-4 px-1 py-3.5 dark:gap-3 dark:px-0 dark:py-4"
+                >
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink">{ROTULO_SETOR[setor]}</p>
-                    <p className="text-[13px] text-muted">{DESCRICAO_SETOR[setor]}</p>
+                    <p className="text-sm font-semibold text-ink dark:text-gray-100">
+                      {ROTULO_SETOR[setor]}
+                    </p>
+                    <p className="text-[13px] text-muted dark:mt-0.5 dark:text-xs dark:leading-relaxed dark:text-gray-400">
+                      {DESCRICAO_SETOR[setor]}
+                    </p>
                   </div>
                   <Botao
                     variante="secundario"
+                    className="shrink-0 border-amber/40 bg-transparent! text-amber! hover:border-amber dark:border-[#D48806]/40 dark:bg-[#D48806]/15! dark:text-[#D48806]! dark:hover:bg-[#D48806]/25!"
                     disabled={conviteOcupado !== null}
                     onClick={() => aoGerarConvite(setor)}
                   >
@@ -503,15 +489,15 @@ export function TelaConta({
             </ul>
 
             {linkNovo ? (
-              <div className="rounded-xl bg-teal-tint p-4">
-                <Kicker className="text-teal">Link gerado para {ROTULO_SETOR[linkNovo.setor]}</Kicker>
-                <p className="mt-1 break-all font-mono text-[12px] text-ink">{linkNovo.href}</p>
+              <div className="rounded-xl bg-teal-tint p-4 dark:bg-[#0d5c68]/15">
+                <Kicker className="text-teal dark:text-[#498896]">Link gerado para {ROTULO_SETOR[linkNovo.setor]}</Kicker>
+                <p className="mt-1 break-all font-mono text-[12px] text-ink dark:text-white">{linkNovo.href}</p>
                 <div className="mt-2 flex items-center gap-2">
                   <Botao variante="primario" onClick={() => copiar(linkNovo.href, 'novo')}>
                     <Copy className="size-4" aria-hidden="true" />
                     {copiado === 'novo' ? 'Copiado!' : 'Copiar link'}
                   </Botao>
-                  <span className="text-[12px] font-semibold text-muted">
+                  <span className="text-[12px] font-semibold text-muted dark:text-gray-400">
                     expira em {linkNovo.expiraFmt}
                   </span>
                 </div>
@@ -519,22 +505,28 @@ export function TelaConta({
             ) : null}
 
             {conviteErro ? (
-              <p role="alert" className="rounded-xl bg-crimson-bg px-3 py-2 text-[13px] font-semibold text-ink">
+              <p
+                role="alert"
+                className="rounded-xl bg-crimson-bg px-3 py-2 text-[13px] font-semibold text-ink dark:bg-[#2a1215] dark:text-gray-200"
+              >
                 {conviteErro}
               </p>
             ) : null}
 
             {convites === null ? (
-              <p className="px-1 text-[13px] text-muted">Carregando convites…</p>
+              <p className="px-1 text-[13px] text-muted dark:text-gray-500">Carregando convites…</p>
             ) : convites.length ? (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-line dark:divide-white/5">
                 {convites.map((convite) => (
-                  <li key={convite.token} className="flex items-center justify-between gap-3 px-1 py-3">
+                  <li
+                    key={convite.token}
+                    className="flex items-center justify-between gap-3 px-1 py-3 dark:px-0 dark:py-4"
+                  >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink">
+                      <p className="truncate text-sm font-semibold text-ink dark:text-gray-100">
                         {ROTULO_SETOR[convite.setor]}
                       </p>
-                      <p className="text-[12px] text-muted">
+                      <p className="text-[12px] text-muted dark:text-gray-400">
                         gerado em {convite.criadoFmt} • expira em {convite.expiraFmt}
                       </p>
                     </div>
@@ -583,38 +575,55 @@ export function TelaConta({
                 ))}
               </ul>
             ) : (
-              <p className="px-1 text-[13px] text-muted">Nenhum convite gerado ainda.</p>
+              <p className="px-1 text-[13px] text-muted dark:mt-2 dark:border-t dark:border-white/5 dark:px-0 dark:pt-2 dark:text-xs dark:text-gray-500">
+                Nenhum convite gerado ainda.
+              </p>
             )}
           </section>
 
-          <section className="space-y-2">
-            <h2 className="px-1 text-lg font-semibold text-ink">Equipe</h2>
-            <p className="px-1 text-sm text-muted">Contas com acesso ao aplicativo.</p>
+          <section className="space-y-3 rounded-2xl border border-line bg-card p-4 dark:border dark:border-white/5 dark:bg-[#14191d] dark:p-5">
+            <div className="px-1">
+              <h2 className="text-lg font-semibold text-ink dark:text-white">Equipe</h2>
+              <p className="text-sm text-muted dark:mt-1 dark:text-gray-400">
+                Contas com acesso ao aplicativo.
+              </p>
+            </div>
             {!equipe ? (
-              <p className="px-1 text-[13px] text-muted">Carregando equipe…</p>
+              <p className="px-1 text-[13px] text-muted dark:text-gray-500">Carregando equipe…</p>
             ) : !equipe.length ? (
-              <p className="px-1 text-[13px] text-muted">Nenhuma conta encontrada.</p>
+              <p className="px-1 text-[13px] text-muted dark:text-gray-500">
+                Nenhuma conta encontrada.
+              </p>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-line dark:divide-white/5">
                 {equipe.map((membro) => {
                   const eu = membro.id === usuario.id
                   return (
-                    <li key={membro.id} className="flex items-center gap-3 px-1 py-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-teal-tint text-sm font-bold text-primary-700">
+                    <li
+                      key={membro.id}
+                      className="flex items-center gap-3 px-1 py-3 dark:gap-3 dark:px-0 dark:pt-1 dark:first:pt-1"
+                    >
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-teal-tint text-sm font-bold text-primary-700 dark:border dark:border-[#498896]/30 dark:bg-[#0d5c68]/30 dark:text-xs dark:text-[#498896]">
                         {iniciais(membro.nome)}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-ink">
+                        <p className="truncate text-sm font-semibold text-ink dark:font-medium dark:text-gray-100">
                           {membro.nome}
-                          {eu ? <span className="ml-1.5 font-normal text-muted">(você)</span> : null}
+                          {eu ? (
+                            <span className="ml-1.5 font-normal text-muted dark:text-gray-400">
+                              (você)
+                            </span>
+                          ) : null}
                         </p>
-                        <p className="truncate text-[13px] text-muted">{membro.email}</p>
+                        <p className="truncate text-[13px] text-muted dark:text-gray-400">
+                          {membro.email}
+                        </p>
                       </div>
                       <span
                         className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                           membro.papel === 'ADMIN'
-                            ? 'bg-teal-tint text-primary-700'
-                            : 'bg-line text-ink-soft'
+                            ? 'bg-teal-tint text-primary-700 dark:border dark:border-[#D48806]/30 dark:bg-[#D48806]/15 dark:text-xs dark:font-semibold dark:text-[#D48806]'
+                            : 'bg-line text-ink-soft dark:bg-[#1f262b] dark:text-gray-300'
                         }`}
                       >
                         {membro.papel === 'ADMIN'
@@ -729,12 +738,12 @@ export function TelaNotificacoes({
   }
 
   return (
-    <div className="space-y-6">
-      <CabecalhoSub titulo="Notificações" />
-
-      <div className="rounded-xl bg-teal-tint p-4">
-        <p className="text-sm font-semibold text-teal">Notificações push</p>
-        <p className="mt-0.5 text-[13px] text-ink">
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-amber/35 bg-card p-4 dark:border dark:border-[#D48806]/40 dark:bg-[#14191d] dark:shadow-sm">
+        <p className="text-sm font-semibold text-amber dark:mb-1 dark:text-[#D48806]">
+          Notificações push
+        </p>
+        <p className="mt-0.5 text-[13px] text-ink dark:text-sm dark:leading-relaxed dark:text-white/90">
           {!push
             ? 'Verificando este aparelho…'
             : !push.suporta
@@ -746,13 +755,15 @@ export function TelaNotificacoes({
                   : 'Ative para receber avisos da escala no aparelho.'}
         </p>
         {pushMensagem ? (
-          <p className="mt-1.5 text-[12px] font-semibold text-teal">{pushMensagem}</p>
+          <p className="mt-1.5 text-[12px] font-semibold text-teal dark:text-[#498896]">
+            {pushMensagem}
+          </p>
         ) : null}
       </div>
 
       <Botao
         variante="primario"
-        className="w-full"
+        className="w-full dark:py-3.5 dark:font-semibold"
         disabled={!push?.suporta || push?.inscrito === true || pushOcupado}
         onClick={aoAtivarPush}
       >
@@ -762,7 +773,7 @@ export function TelaNotificacoes({
 
       <Botao
         variante="secundario"
-        className="w-full"
+        className="w-full dark:py-3.5 dark:font-semibold"
         disabled={pushOcupado || testeOcupado}
         onClick={aoEnviarTeste}
       >
@@ -771,16 +782,16 @@ export function TelaNotificacoes({
       </Botao>
 
       {testeMensagem ? (
-        <p className="rounded-xl bg-teal-tint px-3 py-2 text-[13px] text-ink">
+        <p className="rounded-xl bg-teal-tint px-3 py-2 text-[13px] text-ink dark:bg-[#146a77]/40 dark:text-gray-100">
           {testeMensagem}
         </p>
       ) : null}
 
       <footer className="flex flex-col items-center gap-1 pb-2 pt-4 text-center">
-        <span className="mb-1 flex size-8 items-center justify-center rounded-full bg-teal-tint text-teal">
+        <span className="mb-1 flex size-8 items-center justify-center rounded-full bg-teal-tint text-teal dark:bg-[#12303a] dark:text-[#498896]">
           <ShieldCheck className="size-[18px]" aria-hidden="true" />
         </span>
-        <span className="text-sm font-semibold text-ink">Designa</span>
+        <span className="text-sm font-semibold text-ink dark:text-white">Designa</span>
       </footer>
     </div>
   )

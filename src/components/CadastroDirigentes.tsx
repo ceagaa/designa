@@ -172,10 +172,14 @@ function SubPainel({
   children: React.ReactNode
 }) {
   return (
-    <div className="rounded-xl bg-canvas p-3.5">
+    <div className="rounded-xl bg-canvas p-3.5 dark:bg-transparent dark:p-0">
       <div className="mb-3">
-        <Kicker className="block text-muted">{titulo}</Kicker>
-        {descricao ? <p className="mt-1 text-[12px] text-muted">{descricao}</p> : null}
+        <Kicker className="block text-muted dark:text-xs dark:font-bold dark:text-gray-300">
+          {titulo}
+        </Kicker>
+        {descricao ? (
+          <p className="mt-1 text-[12px] text-muted dark:text-gray-400">{descricao}</p>
+        ) : null}
       </div>
       <div className="space-y-4">{children}</div>
     </div>
@@ -210,7 +214,13 @@ function ListaEscolha({
   const nome = useId()
   return (
     <fieldset>
-      <legend className={legenda ? 'mb-1.5 text-[13px] font-semibold text-ink' : 'sr-only'}>
+      <legend
+        className={
+          legenda
+            ? 'mb-1.5 text-[13px] font-semibold text-ink dark:text-xs dark:font-medium dark:text-gray-400'
+            : 'sr-only'
+        }
+      >
         {rotulo}
       </legend>
       <div className="space-y-1.5">
@@ -221,8 +231,8 @@ function ListaEscolha({
               key={op.valor}
               className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal ${
                 ativo
-                  ? 'border-teal bg-teal-tint'
-                  : 'border-line bg-paper hover:border-teal'
+                  ? 'border-teal bg-teal-tint dark:border-[#2b7a88] dark:bg-[#0d5c68] dark:text-white'
+                  : 'border-line bg-paper hover:border-teal dark:border-[#1f262b] dark:bg-[#0b0f12] dark:text-gray-400 dark:hover:border-[#2b7a88]'
               }`}
             >
               <input
@@ -235,7 +245,9 @@ function ListaEscolha({
               />
               <span
                 className={`min-w-0 flex-1 text-sm ${
-                  ativo ? 'font-bold text-ink' : 'font-semibold text-ink-soft'
+                  ativo
+                    ? 'font-bold text-ink dark:font-semibold dark:text-white'
+                    : 'font-semibold text-ink-soft dark:font-medium dark:text-gray-400'
                 }`}
               >
                 {op.rotulo}
@@ -244,7 +256,11 @@ function ListaEscolha({
           )
         })}
       </div>
-      {ajuda ? <p className="mt-1.5 text-[13px] text-muted">{ajuda}</p> : null}
+      {ajuda ? (
+        <p className="mt-1.5 text-[13px] text-muted dark:text-[11px] dark:leading-relaxed dark:text-gray-500">
+          {ajuda}
+        </p>
+      ) : null}
     </fieldset>
   )
 }
@@ -294,14 +310,16 @@ function CabecalhoDepartamento({
   return (
     <div className="flex items-center gap-2.5">
       <span
-        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-teal-tint text-teal"
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-teal-tint text-teal dark:bg-[#0d5c68]/15 dark:text-[#2b7a88]"
         aria-hidden="true"
       >
         <Icone className="size-4" />
       </span>
       <div className="min-w-0">
-        <p className="text-sm font-bold text-ink">{dep.rotulo}</p>
-        <p className="text-[12px] text-muted">{descricao}</p>
+        <p className="text-sm font-bold text-ink dark:text-xs dark:uppercase dark:tracking-wider dark:text-gray-300">
+          {dep.rotulo}
+        </p>
+        <p className="text-[12px] text-muted dark:text-gray-400">{descricao}</p>
       </div>
     </div>
   )
@@ -559,7 +577,7 @@ export default function CadastroDirigentes({
       aoFechar={() => setOpcoesAbertas(false)}
       titulo={form?.id ? 'Departamentos' : 'Novo voluntário'}
     >
-      <section className="space-y-2 px-5 pb-8 pt-2">
+      <section className="space-y-2 px-4 pb-8 pt-2">
         <p className="text-sm text-muted">
           Escolha um ou mais departamentos. As opções da ficha aparecem em seguida.
         </p>
@@ -579,7 +597,7 @@ export default function CadastroDirigentes({
             >
               <span
                 className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${
-                  ativo ? 'bg-white text-teal' : 'bg-teal-tint text-teal'
+                  ativo ? 'bg-superficie text-teal' : 'bg-teal-tint text-teal'
                 }`}
                 aria-hidden="true"
               >
@@ -591,7 +609,7 @@ export default function CadastroDirigentes({
               </span>
               <span
                 className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                  ativo ? 'border-teal bg-teal text-white' : 'border-line'
+                  ativo ? 'border-teal-solid bg-teal-solid text-white' : 'border-line'
                 }`}
                 aria-hidden="true"
               >
@@ -602,7 +620,7 @@ export default function CadastroDirigentes({
         })}
         <Botao
           variante="primario"
-          className="w-full py-3.5 text-base shadow-sm"
+          className="w-full py-3.5 text-base"
           disabled={!depsEscolhidas.length}
           onClick={continuarOpcoes}
         >
@@ -631,15 +649,15 @@ export default function CadastroDirigentes({
             type="button"
             aria-label={novo ? 'Voltar para a lista' : 'Voltar para voluntários'}
             onClick={fechar}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-canvas hover:text-ink"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-canvas hover:text-ink dark:rounded-full dark:border dark:border-[#1f262b] dark:bg-[#14191d] dark:text-gray-300 dark:hover:bg-[#1f262b] dark:hover:text-white"
           >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold text-ink">
+            <h1 className="truncate text-lg font-bold text-ink dark:text-base dark:font-semibold dark:text-white">
               {novo ? 'Novo voluntário' : form.nome || 'Voluntário'}
             </h1>
-            <p className="text-[13px] text-muted">
+            <p className="text-[13px] text-muted dark:text-xs dark:text-gray-400">
               {novo ? 'Preencha a ficha e salve' : 'Ficha e disponibilidade'}
             </p>
           </div>
@@ -647,9 +665,9 @@ export default function CadastroDirigentes({
 
         <div className="space-y-5">
           {/* Os departamentos foram escolhidos no modal: aqui só confirmamos. */}
-          <div className="flex items-center gap-3 rounded-xl bg-teal-tint px-3 py-2.5">
+          <div className="flex items-center gap-3 rounded-xl bg-teal-tint px-3 py-2.5 dark:border dark:border-[#1f262b] dark:bg-[#14191d]">
             <span
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-teal"
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-superficie text-teal dark:bg-[#0d5c68]/25"
               aria-hidden="true"
             >
               <IconeDepartamento className="size-5" />
@@ -658,13 +676,13 @@ export default function CadastroDirigentes({
               <span className="block text-[11px] font-bold uppercase tracking-wide text-primary-700/70">
                 {departamentosAtuais.length > 1 ? 'Departamentos' : 'Departamento'}
               </span>
-              <span className="block text-sm font-bold text-primary-700">
+              <span className="block text-sm font-bold text-primary-700 dark:text-white">
                 {departamentosAtuais.map((dep) => dep.rotulo).join(' · ')}
               </span>
             </p>
             <Botao
               variante="fantasma"
-              className="shrink-0 text-primary-700"
+              className="shrink-0 text-primary-700 dark:border dark:border-[#0d5c68]/40 dark:bg-[#0d5c68]/10 dark:text-xs dark:font-semibold dark:text-[#2b7a88] dark:hover:bg-[#0d5c68]/20 dark:hover:text-[#2b7a88]"
               onClick={() => {
                 setDepsEscolhidas(form.departamentos)
                 setOpcoesAbertas(true)
@@ -674,11 +692,17 @@ export default function CadastroDirigentes({
             </Botao>
           </div>
 
-          <section className="space-y-4 rounded-2xl bg-card p-4 shadow-sm">
+          <section className="space-y-4 rounded-2xl border border-line bg-card p-4">
             <div>
-              <Rotulo htmlFor="dir-nome">Nome</Rotulo>
+              <Rotulo
+                htmlFor="dir-nome"
+                className="dark:text-xs dark:font-medium dark:normal-case dark:tracking-normal dark:text-gray-400"
+              >
+                Nome
+              </Rotulo>
               <Input
                 id="dir-nome"
+                className="campo-ficha"
                 value={form.nome}
                 onChange={(e) => alternar('nome', e.target.value)}
                 placeholder="Ex.: Carlos Andrade"
@@ -689,18 +713,28 @@ export default function CadastroDirigentes({
                 autoFocus={novo}
               />
             </div>
+
+            {!novo && (incluiCampo || incluiAvi) ? (
+              <p className="rounded-xl bg-canvas px-3 py-2 text-[13px] text-muted dark:rounded-none dark:border-t dark:border-[#1f262b] dark:bg-transparent dark:px-0 dark:pt-2.5 dark:text-xs dark:font-medium dark:text-gray-300">
+                <span className="font-semibold text-ink dark:text-[#D48806]">
+                  {contagem[form.id ?? ''] ?? 0} designaç
+                  {(contagem[form.id ?? ''] ?? 0) === 1 ? 'ão' : 'ões'}
+                </span>{' '}
+                em {mes + 1}/{String(ano).slice(2)}
+              </p>
+            ) : null}
           </section>
 
           {incluiCampo ? (
             <section
               data-departamento="CAMPO"
-              className="space-y-4 rounded-2xl bg-card p-4 shadow-sm"
+              className="space-y-4 rounded-2xl border border-line bg-card p-4"
             >
               <CabecalhoDepartamento id="CAMPO" descricao="Dias e horários" />
 
               <SubPainel titulo="Disponibilidade">
                 <fieldset>
-                  <legend className="mb-1.5 text-[13px] font-semibold text-ink">
+                  <legend className="mb-1.5 text-[13px] font-semibold text-ink dark:text-xs dark:font-medium dark:text-gray-400">
                     Dias disponíveis
                   </legend>
                   <div className="flex flex-wrap gap-2">
@@ -717,7 +751,7 @@ export default function CadastroDirigentes({
                 </fieldset>
 
                 <fieldset>
-                  <legend className="mb-1.5 text-[13px] font-semibold text-ink">
+                  <legend className="mb-1.5 text-[13px] font-semibold text-ink dark:text-xs dark:font-medium dark:text-gray-400">
                     Horários disponíveis
                   </legend>
                   <div className="flex flex-wrap gap-2">
@@ -743,8 +777,8 @@ export default function CadastroDirigentes({
               <SubPainel titulo="Ajudante">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink">Marcar como ajudante</p>
-                    <p className="mt-0.5 text-[13px] text-muted">
+                    <p className="text-sm font-semibold text-ink dark:font-medium dark:text-white">Marcar como ajudante</p>
+                    <p className="mt-0.5 text-[13px] text-muted dark:text-xs dark:text-gray-400">
                       Também serve como ajudante na designação de Campo.
                     </p>
                   </div>
@@ -756,7 +790,7 @@ export default function CadastroDirigentes({
                 </div>
                 {form.ajudante === true ? (
                   <fieldset>
-                    <legend className="mb-1.5 text-[13px] font-semibold text-ink">
+                    <legend className="mb-1.5 text-[13px] font-semibold text-ink dark:text-xs dark:font-medium dark:text-gray-400">
                       Dias como ajudante
                     </legend>
                     <div className="flex flex-wrap gap-2">
@@ -770,7 +804,7 @@ export default function CadastroDirigentes({
                         </Chip>
                       ))}
                     </div>
-                    <p className="mt-1.5 text-[13px] text-muted">
+                    <p className="mt-1.5 text-[13px] text-muted dark:text-[11px] dark:leading-relaxed dark:text-gray-500">
                       Sem nenhum dia marcado, ajuda em qualquer dia. No rodízio, a
                       frequência e o limite mensal acima também valem para as vezes como
                       ajudante.
@@ -784,7 +818,7 @@ export default function CadastroDirigentes({
           {incluiAvi ? (
             <section
               data-departamento="AUDIO_VIDEO"
-              className="space-y-4 rounded-2xl bg-card p-4 shadow-sm"
+              className="space-y-4 rounded-2xl border border-line bg-card p-4"
             >
               <CabecalhoDepartamento id="AUDIO_VIDEO" descricao="Funções e reuniões" />
 
@@ -834,14 +868,14 @@ export default function CadastroDirigentes({
           ) : null}
 
           {incluiCampo || incluiAvi ? (
-            <section className="rounded-2xl bg-card p-4 shadow-sm">
+            <section className="rounded-2xl border border-line bg-card p-4">
               <div className="mb-3">
-                <Kicker className="block text-muted">Disponibilidade</Kicker>
+                <Kicker className="block text-muted dark:text-gray-300">Disponibilidade</Kicker>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink">Disponível</p>
-                  <p className="mt-0.5 text-[13px] text-muted">
+                  <p className="text-sm font-semibold text-ink dark:font-medium dark:text-white">Disponível</p>
+                  <p className="mt-0.5 text-[13px] text-muted dark:text-xs dark:text-gray-400">
                     Inativo continua na lista, mas fica fora do rodízio.
                   </p>
                 </div>
@@ -852,16 +886,6 @@ export default function CadastroDirigentes({
                 />
               </div>
             </section>
-          ) : null}
-
-          {!novo && (incluiCampo || incluiAvi) ? (
-            <p className="rounded-xl bg-canvas px-3 py-2 text-[13px] text-muted">
-              <span className="font-semibold text-ink">
-                {contagem[form.id ?? ''] ?? 0} designaç
-                {(contagem[form.id ?? ''] ?? 0) === 1 ? 'ão' : 'ões'}
-              </span>{' '}
-              em {mes + 1}/{String(ano).slice(2)}
-            </p>
           ) : null}
 
           {erro ? (
@@ -879,7 +903,7 @@ export default function CadastroDirigentes({
           <div className="space-y-4">
             <Botao
               variante="primario"
-              className="w-full py-3.5 text-base shadow-sm"
+              className="w-full py-3.5 text-base dark:text-sm dark:font-semibold dark:hover:border-[#2b7a88] dark:hover:bg-[#2b7a88]"
               onClick={salvar}
             >
               Salvar voluntário
@@ -887,10 +911,10 @@ export default function CadastroDirigentes({
 
             {/* Ação destrutiva no fim da ficha, separada do salvar. */}
             {form.id ? (
-              <div className="border-t border-line pt-4">
+              <div className="border-t border-line pt-4 dark:border-[#1f262b]">
                 <Botao
                   variante="perigo"
-                  className="w-full"
+                  className="w-full dark:border-red-900/50 dark:bg-red-950/30 dark:font-medium dark:text-sm dark:text-red-400 dark:hover:bg-red-950/50"
                   onClick={() => {
                     const alvo = dirigentes.find((d) => d.id === form.id)
                     if (alvo) setExcluindo(alvo)
@@ -914,15 +938,17 @@ export default function CadastroDirigentes({
   return (
     <div className="space-y-6">
       {dirigentes.length ? (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <h2 className="text-lg font-semibold text-ink">Quadro de voluntários</h2>
-            <p className="text-sm text-muted">
+        <section>
+          <div className="mb-4 flex items-baseline justify-between gap-2 px-1">
+            <h2 className="text-lg font-semibold text-ink dark:font-bold dark:text-white">
+              Quadro de voluntários
+            </h2>
+            <p className="text-sm text-muted dark:font-medium dark:text-[#D48806]">
               {dirigentes.length} voluntário{dirigentes.length === 1 ? '' : 's'}
             </p>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             {dirigentes.map((d) => {
               const deptos = departamentosDaFicha(d, aptidoes).map(
                 (dep) => ROTULO_DEPARTAMENTO[dep],
@@ -942,13 +968,15 @@ export default function CadastroDirigentes({
                       abrir(d)
                     }
                   }}
-                  className={`flex w-full items-center gap-3 rounded-2xl bg-card p-4 text-left shadow-sm transition-all hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal ${
+                  className={`flex w-full items-center justify-between gap-3.5 rounded-2xl border border-line bg-card p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal dark:border-white/5 dark:bg-[#14191d] dark:shadow-sm ${
                     inativo ? 'opacity-85 hover:opacity-100' : ''
                   }`}
                 >
                   <span
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold shadow-sm ${
-                      inativo ? 'bg-line text-muted' : 'bg-teal-tint text-primary-700'
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-full text-sm ${
+                      inativo
+                        ? 'bg-line text-muted'
+                        : 'bg-teal-tint text-primary-700 dark:border dark:border-[#498896]/30 dark:bg-[#0d5c68]/60 dark:font-semibold dark:text-[#498896]'
                     }`}
                     aria-hidden="true"
                   >
@@ -957,29 +985,29 @@ export default function CadastroDirigentes({
 
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span
-                      className={`truncate text-sm font-semibold ${
-                        inativo ? 'text-ink-soft' : 'text-ink'
+                      className={`truncate text-sm font-semibold dark:text-[15px] ${
+                        inativo ? 'text-ink-soft' : 'text-ink dark:text-white'
                       }`}
                     >
                       {d.nome}
                     </span>
                     <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px]">
-                      <span className="truncate font-medium text-teal">
+                      <span className="truncate font-medium text-teal dark:text-xs dark:font-normal dark:text-gray-400">
                         {deptos.join(' · ')}
                       </span>
                     </span>
                   </span>
 
                   <span
-                    className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
+                    className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${
                       inativo
-                        ? 'bg-line text-ink-soft'
-                        : 'bg-success-bg text-success'
+                        ? 'bg-line font-bold text-ink-soft'
+                        : 'bg-amber-bg font-medium text-amber dark:border dark:border-[#D48806]/30 dark:bg-[#D48806]/15 dark:text-[#D48806]'
                     }`}
                     aria-label={inativo ? 'Indisponível' : 'Disponível'}
                   >
                     <span
-                      className={`size-1.5 rounded-full ${inativo ? 'bg-muted' : 'bg-success'}`}
+                      className={`size-1.5 rounded-full ${inativo ? 'bg-muted' : 'bg-amber dark:bg-[#D48806]'}`}
                       aria-hidden="true"
                     />
                     {inativo ? 'Inativo' : 'Disponível'}
@@ -1018,12 +1046,12 @@ export default function CadastroDirigentes({
         </div>
       ) : null}
 
-      {/* Barra fixa acima da Bottom Nav: novo voluntário em largura total. */}
+      {/* Barra flutuante acima da Bottom Nav: novo voluntário em largura total. */}
       <BarraFixa>
         <Botao
           variante="primario"
           aria-label="Novo voluntário"
-          className="w-full py-3.5 text-base shadow-sm"
+          className="w-full py-3.5 text-base dark:border-[#498896]/30 dark:text-[15px] dark:font-semibold dark:shadow-lg dark:shadow-black/40 dark:hover:bg-[#498896] dark:hover:border-[#498896]/30"
           onClick={() => abrir()}
         >
           <UserPlus className="size-5" aria-hidden="true" />

@@ -54,8 +54,10 @@ export interface Campo {
   local: string
   /** Dirigente que sai sempre neste dia (designação fixa). */
   fixo: Identificador | null
-  /** Ajudante que sai sempre neste dia (designação fixa; null = sem ajudante). */
+  /** Ajudante que sai sempre neste dia (designação fixa; null = rodízio). */
   ajudanteFixo?: Identificador | null
+  /** Dia sem ajudante: o rodízio não designa apoio neste dia. */
+  semAjudante?: boolean
 }
 
 export interface ConfigEscala {
@@ -162,8 +164,13 @@ export type Tela =
   | 'ajustesConta'
   | 'ajustesNotificacoes'
   | 'ajustesCampo'
+  | 'ajustesCampoRegras'
+  | 'ajustesCampoGeracao'
   | 'ajustesAvi'
   | 'ajustesTpl'
+  | 'ajustesTplPontos'
+  | 'ajustesTplLocais'
+  | 'ajustesTplEscala'
   | 'locais'
 
 /** Setores gerenciáveis por convite (Fase 1). */

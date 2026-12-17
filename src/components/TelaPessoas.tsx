@@ -121,7 +121,10 @@ export default function TelaPessoas({
       />
 
       {carregando ? (
-        <p className="rounded-xl bg-canvas px-3 py-2 text-center text-[13px] text-muted">
+        <p
+          role="status"
+          className="rounded-xl bg-canvas px-3 py-2 text-center text-[13px] text-muted dark:border dark:border-white/[0.04] dark:bg-[#14191d] dark:text-gray-400"
+        >
           Carregando as designações do AVI…
         </p>
       ) : null}

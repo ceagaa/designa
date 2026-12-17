@@ -420,7 +420,7 @@ export default function TelaAvi({
   if (modoConfiguracao) {
     return (
       <div className="space-y-5">
-        <section className="rounded-2xl bg-card p-4 shadow-sm">
+        <section className="rounded-2xl border border-line bg-card p-4">
           <fieldset>
             <legend className="text-sm font-semibold text-ink">Dias de reunião</legend>
             <p className="mt-1 text-[13px] text-muted">
@@ -442,13 +442,10 @@ export default function TelaAvi({
 
         <section className="space-y-2">
           <h2 className="text-lg font-semibold text-ink">Geração automática</h2>
-          <div className="divide-y divide-line-soft overflow-hidden rounded-xl bg-card shadow-sm">
+          <div className="divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card">
             <div className="flex items-center justify-between gap-4 p-4">
               <div>
                 <p className="text-sm font-semibold text-ink">Gerar escala do mês seguinte</p>
-                <p className="mt-0.5 text-[13px] text-muted">
-                  O agendamento segue o horário de São Paulo.
-                </p>
               </div>
               <Toggle
                 rotulo="Gerar escala AVI automaticamente"
@@ -575,7 +572,7 @@ export default function TelaAvi({
                   {reunioes.map((oc) => (
                     <article
                       key={oc.iso}
-                      className={`rounded-2xl border bg-card p-4 shadow-sm ${secao.linha}`}
+                      className={`rounded-2xl border bg-card p-4 ${secao.linha}`}
                     >
                       <h3 className={`text-sm font-bold ${secao.texto}`}>
                         {infoDia(oc.diaSemana).nome} · {oc.dia}/{String(mes + 1).padStart(2, '0')}
@@ -697,7 +694,7 @@ export default function TelaAvi({
         titulo="Escala completa"
         descricao={`Todas as reuniões de ${nomeMes(mes)} de ${ano}.`}
       >
-        <div className="space-y-2 px-5 pb-8 pt-2">
+        <div className="space-y-2 px-4 pb-8 pt-2">
           {ocorrencias.length ? (
             ocorrencias.map((oc) => <LinhaAvi key={oc.iso} item={itemAvi(oc)} />)
           ) : (
@@ -716,7 +713,7 @@ export default function TelaAvi({
         titulo="Gerar novamente?"
         descricao={`A escala de ${nomeMes(mes)} de ${ano} será refeita. Os ajustes manuais são preservados.`}
       >
-        <div className="space-y-3 px-5 pb-6 pt-1">
+        <div className="space-y-3 px-4 pb-6 pt-1">
           <Botao
             variante="primario"
             className="w-full min-h-14 text-base"

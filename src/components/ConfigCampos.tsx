@@ -1,7 +1,7 @@
 import type { Campo, ConfigEscala } from '../lib/dominio'
-import { MapPin } from 'lucide-react'
-import { DIAS_DISPARO, HORARIOS_DISPARO, MESES } from '../lib/constants'
-import { Botao, Kicker, Select, Toggle } from './ui'
+import { CalendarClock, MapPin, RefreshCw } from 'lucide-react'
+import { DIAS_DISPARO, HORARIOS_DISPARO } from '../lib/constants'
+import { Botao, LinhaNav, Select, Toggle } from './ui'
 
 /** Horários oferecidos para o feriado: 05:00 às 21:30, de 30 em 30 minutos. */
 const HORARIOS_FERIADO: string[] = Array.from({ length: 34 }, (_, i) => {
@@ -10,9 +10,6 @@ const HORARIOS_FERIADO: string[] = Array.from({ length: 34 }, (_, i) => {
   const resto = minutos % 60
   return `${String(hora).padStart(2, '0')}:${String(resto).padStart(2, '0')}`
 })
-
-const HOJE = new Date()
-const PROXIMO_MES = HOJE.getMonth() === 11 ? 0 : HOJE.getMonth() + 1
 
 function Linha({
   rotulo,
@@ -37,80 +34,56 @@ function Linha({
   )
 }
 
-function TituloSecao({
-  titulo,
-  descricao,
-}: {
-  titulo: string
-  descricao?: string
-}) {
+interface ConfigCamposProps {
+  /** Abre a tela Locais (dias, horários e locais de campo). */
+  aoIrParaLocais?: () => void
+  /** Abre a página de regras do rodízio. */
+  aoIrParaRegras: () => void
+  /** Abre a página de geração automática. */
+  aoIrParaGeracao: () => void
+}
+
+/**
+ * Configuração do Campo: lista de opções (Dias de campo, Regras do Rodízio e
+ * Geração automática). Cada linha abre a página com as configurações daquele bloco.
+ */
+export default function ConfigCampos({
+  aoIrParaLocais,
+  aoIrParaRegras,
+  aoIrParaGeracao,
+}: ConfigCamposProps) {
   return (
-    <div className="flex items-end justify-between gap-3 px-1">
-      <div className="min-w-0">
-        <h2 className="text-lg font-semibold text-ink">{titulo}</h2>
-        {descricao ? <p className="mt-0.5 text-sm text-muted">{descricao}</p> : null}
-      </div>
-    </div>
+    <ul className="space-y-3">
+      {aoIrParaLocais ? (
+        <LinhaNav Icone={MapPin} rotulo="Dias de campo" onClick={aoIrParaLocais} />
+      ) : null}
+      <LinhaNav Icone={RefreshCw} rotulo="Regras do Rodízio" onClick={aoIrParaRegras} />
+      <LinhaNav Icone={CalendarClock} rotulo="Geração automática" onClick={aoIrParaGeracao} />
+    </ul>
   )
 }
 
-interface ConfigCamposProps {
+interface RegrasProps {
   config: ConfigEscala
   campos: Campo[]
   aoAlterarConfig: (patch: Partial<ConfigEscala>) => void
   aoIrParaPessoas?: () => void
-  /** Abre a tela Locais (dias e horários de campo). */
   aoIrParaLocais?: () => void
 }
 
-/** Configuração do setor Campo (designação, regras do rodízio, feriados e geração automática). */
-export default function ConfigCampos({
+/** Página "Regras do Rodízio": critérios usados na geração automática da escala. */
+export function ConfigRegras({
   config,
   campos,
   aoAlterarConfig,
   aoIrParaPessoas,
   aoIrParaLocais,
-}: ConfigCamposProps) {
+}: RegrasProps) {
   const fixaLigada = config.designacao_fixa === true
-  const feriadoLigado = config.ajustar_feriados === true
 
   return (
     <div className="space-y-6">
-      <header>
-        <Kicker className="text-teal">Configurações do setor Campo</Kicker>
-        <h1 className="mt-1 text-[26px] font-bold tracking-tight text-ink">Campo</h1>
-      </header>
-
-      {aoIrParaLocais ? (
-        <section className="space-y-2 rounded-2xl bg-card p-4 shadow-sm">
-          <TituloSecao
-            titulo="Configuração de campos"
-            descricao="Dias, horários e locais da designação do Campo"
-          />
-          <div className="divide-y divide-line">
-            <Linha
-              rotulo="Dias de campo"
-              descricao={
-                campos.length
-                  ? `${campos.length} configurado${campos.length === 1 ? '' : 's'}, horários e locais`
-                  : 'Nenhum dia configurado ainda'
-              }
-              acao={
-                <Botao variante="secundario" className="shrink-0" onClick={aoIrParaLocais}>
-                  <MapPin className="size-4" aria-hidden="true" />
-                  Editar
-                </Botao>
-              }
-            />
-          </div>
-        </section>
-      ) : null}
-
-      <section className="space-y-2 rounded-2xl bg-card p-4 shadow-sm">
-        <TituloSecao
-          titulo="Regras do Rodízio"
-          descricao="Critérios inteligentes para a geração automática da escala"
-        />
+      <section className="space-y-2 rounded-2xl border border-line bg-card p-4">
         <div className="divide-y divide-line">
           <Linha
             rotulo="Frequência mensal"
@@ -164,8 +137,8 @@ export default function ConfigCampos({
         {fixaLigada && !campos.some((c) => c.fixo) ? (
           <div className="flex flex-wrap items-center gap-3 rounded-xl bg-crimson-bg px-3 py-2 text-[13px] text-ink">
             <p className="min-w-0 flex-1">
-              Nenhum dia tem “Quem dirige” definido: informe o voluntário fixo de cada dia na
-              tela Locais.
+              Nenhum dia tem “Quem dirige” definido: informe o voluntário fixo de cada dia na tela
+              Locais.
             </p>
             {aoIrParaLocais ? (
               <Botao variante="fantasma" className="shrink-0 text-crimson" onClick={aoIrParaLocais}>
@@ -176,59 +149,24 @@ export default function ConfigCampos({
         ) : null}
       </section>
 
-      <section className="space-y-2 rounded-2xl bg-card p-4 shadow-sm">
-        <TituloSecao
-          titulo="Feriados"
-          descricao="Horário especial nos dias de campo que caem em feriado"
-        />
-        <div className="divide-y divide-line">
-          <Linha
-            rotulo="Ajustar horário nos feriados"
-            descricao={
-              feriadoLigado
-                ? `Os feriados passam a sair às ${config.horario_feriado}.`
-                : 'Mantém o horário regular do dia.'
-            }
-            acao={
-              <Toggle
-                rotulo="Ajustar horário nos feriados"
-                checked={feriadoLigado}
-                aoMudar={(valor) => aoAlterarConfig({ ajustar_feriados: valor })}
-              />
-            }
-          />
-          {feriadoLigado ? (
-            <Linha
-              rotulo="Horário dos feriados"
-              descricao="Passa a valer em todos os feriados da escala"
-              acao={
-                <Select
-                  aria-label="Horário dos feriados"
-                  className="w-28"
-                  value={config.horario_feriado}
-                  onChange={(e) => aoAlterarConfig({ horario_feriado: e.target.value })}
-                >
-                  {HORARIOS_FERIADO.map((h) => (
-                    <option key={h} value={h}>
-                      {h}
-                    </option>
-                  ))}
-                </Select>
-              }
-            />
-          ) : null}
-        </div>
-      </section>
+      <SecaoFeriados config={config} aoAlterarConfig={aoAlterarConfig} />
+    </div>
+  )
+}
 
-      <section className="space-y-2 rounded-2xl bg-card p-4 shadow-sm">
-        <TituloSecao
-          titulo="Geração automática"
-          descricao="Quando a escala do mês seguinte é criada sozinha"
-        />
+interface GeracaoProps {
+  config: ConfigEscala
+  aoAlterarConfig: (patch: Partial<ConfigEscala>) => void
+}
+
+/** Página "Geração automática": quando a escala do mês seguinte é criada sozinha. */
+export function ConfigGeracao({ config, aoAlterarConfig }: GeracaoProps) {
+  return (
+    <div className="space-y-6">
+      <section className="space-y-2 rounded-2xl border border-line bg-card p-4">
         <div className="divide-y divide-line">
           <Linha
             rotulo="Dia do disparo"
-            descricao={`Todo mês no dia ${config.disparo_dia}, às ${config.disparo_hora} (horário de São Paulo)`}
             acao={
               <Select
                 aria-label="Dia do disparo"
@@ -246,7 +184,6 @@ export default function ConfigCampos({
           />
           <Linha
             rotulo="Horário do disparo"
-            descricao="A escala entra sozinha e os aparelhos inscritos recebem um aviso"
             acao={
               <Select
                 aria-label="Horário do disparo"
@@ -263,12 +200,68 @@ export default function ConfigCampos({
             }
           />
         </div>
-        <p className="rounded-xl bg-teal-tint px-3 py-2 text-[13px] text-ink">
-          A escala de {MESES[PROXIMO_MES]} será gerada no dia {config.disparo_dia}, às{' '}
-          {config.disparo_hora}, e os aparelhos receberão um aviso.
-        </p>
       </section>
-
     </div>
+  )
+}
+
+interface FeriadosProps {
+  config: ConfigEscala
+  aoAlterarConfig: (patch: Partial<ConfigEscala>) => void
+}
+
+/**
+ * Seção "Feriados": horário especial nos dias de campo que caem em feriado.
+ * Morou na antiga configuração do Campo e passou para a página Regras do Rodízio.
+ */
+export function SecaoFeriados({ config, aoAlterarConfig }: FeriadosProps) {
+  const feriadoLigado = config.ajustar_feriados === true
+
+  return (
+    <section className="space-y-2 rounded-2xl border border-line bg-card p-4">
+      <div className="px-1">
+        <h2 className="text-lg font-semibold text-ink">Feriados</h2>
+        <p className="mt-0.5 text-sm text-muted">
+          Horário especial nos dias de campo que caem em feriado
+        </p>
+      </div>
+      <div className="divide-y divide-line">
+        <Linha
+          rotulo="Ajustar horário nos feriados"
+          descricao={
+            feriadoLigado
+              ? `Os feriados passam a sair às ${config.horario_feriado}.`
+              : 'Mantém o horário regular do dia.'
+          }
+          acao={
+            <Toggle
+              rotulo="Ajustar horário nos feriados"
+              checked={feriadoLigado}
+              aoMudar={(valor) => aoAlterarConfig({ ajustar_feriados: valor })}
+            />
+          }
+        />
+        {feriadoLigado ? (
+          <Linha
+            rotulo="Horário dos feriados"
+            descricao="Passa a valer em todos os feriados da escala"
+            acao={
+              <Select
+                aria-label="Horário dos feriados"
+                className="w-28"
+                value={config.horario_feriado}
+                onChange={(e) => aoAlterarConfig({ horario_feriado: e.target.value })}
+              >
+                {HORARIOS_FERIADO.map((h) => (
+                  <option key={h} value={h}>
+                    {h}
+                  </option>
+                ))}
+              </Select>
+            }
+          />
+        ) : null}
+      </div>
+    </section>
   )
 }

@@ -27,7 +27,7 @@ export default function InfoApp({
 
   const caixa =
     variante === 'cabecalho'
-      ? 'flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 active:bg-white/25'
+      ? 'flex size-11 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line-soft hover:text-ink'
       : 'flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-card text-ink-soft transition-colors hover:border-teal/40 hover:text-teal'
 
   return (

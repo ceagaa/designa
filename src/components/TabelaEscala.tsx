@@ -59,9 +59,8 @@ export default function TabelaEscala({
 
   return (
     <div className="space-y-4">
-      {/* Cabeçalho: título + mês/ano herdado da tela anterior (sem filtro próprio). */}
+      {/* Cabeçalho: só o mês/ano (o título "Tabela completa" já está no AppHeader). */}
       <div className="border border-line bg-paper px-4 py-3">
-        <h1 className="font-display text-lg leading-tight text-ink">Tabela completa</h1>
         <p className="text-[13px] text-muted">{MESES[mes]} de {ano}</p>
       </div>
 
@@ -168,7 +167,7 @@ export default function TabelaEscala({
               Remova uma data sem apagar o dia semanal. Você pode restaurá-la antes de gerar.
             </p>
           </div>
-          <div className="divide-y divide-line-soft overflow-hidden rounded-xl bg-card shadow-sm">
+          <div className="divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card">
             {ocorrencias.map((ocorrencia) => {
               const removida = Boolean(removidas[ocorrencia.key])
               return (

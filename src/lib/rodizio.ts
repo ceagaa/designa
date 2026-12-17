@@ -399,6 +399,8 @@ export function gerarEscala({
 
   for (const oc of ordemApoio) {
     if (manuaisAjudante[oc.key] !== undefined) continue
+    // Dia marcado "Sem ajudante": o rodízio não designa apoio.
+    if (oc.campo?.semAjudante) continue
     const designado = designacoes[oc.key]
     if (!designado) continue
 
@@ -517,8 +519,9 @@ export function designarDia({
   }
 
   // Ajudante: fixo do dia quando elegível; em branco ou sem folga/limite, rodízio.
+  // Dia marcado "Sem ajudante" não recebe apoio automático.
   let ajudante: string | null = null
-  if (designado) {
+  if (designado && !ocorrencia.campo?.semAjudante) {
     const habilitados = new Set<string>()
     for (const d of dirigentes) {
       if (!d || d.ativo === false || !d.nome || !d.ajudante) continue

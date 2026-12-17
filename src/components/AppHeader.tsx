@@ -15,13 +15,17 @@ interface AppHeaderProps {
   aoAbrirPerfil?: () => void
   /** Encerra a sessão da conta. */
   aoSair?: () => void
+  /** Cabeçalho compacto em telas com maior densidade de conteúdo. */
+  compacto?: boolean
+  /** Título em destaque (24px) na home de Designações. */
+  tituloDestaque?: boolean
 }
 
 /**
- * Header de topo: fundo primary-500, texto branco, título da página à
- * esquerda (depois do voltar, quando há) e, à direita, o sino de notificações
- * seguido do avatar, todos alinhados na mesma linha. O avatar abre um menu
- * com "Meu perfil" e "Sair".
+ * Header de topo: barra sólida branca (cinza-azulada no escuro) com divisor
+ * de 1px, título da página à esquerda (depois do voltar, quando há) e, à
+ * direita, o sino de notificações seguido do avatar de 36px, todos na mesma
+ * linha. O avatar abre um menu com "Meu perfil" e "Sair".
  */
 export default function AppHeader({
   titulo,
@@ -30,6 +34,8 @@ export default function AppHeader({
   aoVoltar,
   aoAbrirPerfil,
   aoSair,
+  compacto = false,
+  tituloDestaque = false,
 }: AppHeaderProps) {
   const [menuAberto, setMenuAberto] = useState(false)
   const raiz = useRef<HTMLDivElement>(null)
@@ -51,8 +57,12 @@ export default function AppHeader({
   }, [menuAberto])
 
   return (
-    <header className="sticky top-0 z-30 bg-primary-500 text-white">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-5 pb-8 pt-6">
+    <header className="sticky top-0 z-30 border-b border-line bg-superficie text-ink dark:border-white/[0.04] dark:bg-[#0B0F12]/95 dark:text-gray-100 dark:backdrop-blur-md">
+      <div
+        className={`mx-auto flex w-full max-w-[640px] items-center justify-between gap-3 px-5 ${
+          compacto ? 'pb-3 pt-4' : 'pb-6 pt-6'
+        }`}
+      >
         {/* Esquerda: voltar (quando há) + título da página. */}
         <div className="flex min-w-0 items-center gap-1">
           {aoVoltar ? (
@@ -60,18 +70,22 @@ export default function AppHeader({
               type="button"
               aria-label="Voltar"
               onClick={aoVoltar}
-              className="-ml-2.5 flex size-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 active:bg-white/25"
+              className="-ml-2.5 flex size-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-line-soft active:bg-neutro-200 dark:hover:bg-white/5"
             >
               <ChevronLeft className="size-6" strokeWidth={2} aria-hidden="true" />
             </button>
           ) : null}
-          <h1 className="min-w-0 truncate text-lg font-extrabold tracking-tight text-white">
+          <h1
+            className={`min-w-0 truncate font-bold tracking-tight text-ink dark:text-white ${
+              tituloDestaque ? 'text-2xl' : 'text-xl'
+            }`}
+          >
             {titulo}
           </h1>
         </div>
 
         {/* Direita: sino de notificações + avatar com o menu da conta. */}
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-3.5">
           <SinoNotificacoes notificacoes={notificacoes} />
 
           <div ref={raiz} className="relative shrink-0">
@@ -81,21 +95,16 @@ export default function AppHeader({
               aria-haspopup="menu"
               aria-expanded={menuAberto}
               onClick={() => setMenuAberto((atual) => !atual)}
-              className="flex size-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 active:bg-white/25"
+              className="hit-area flex size-9 items-center justify-center rounded-full border border-teal/30 bg-teal-tint text-xs font-bold text-teal transition-colors hover:bg-teal/10 dark:border-[#2A7B88]/60 dark:bg-[#0D5C68]/40 dark:text-sm dark:font-semibold dark:text-[#99F6E4] dark:hover:bg-[#0D5C68]/60"
             >
-              <span
-                className="flex size-8 items-center justify-center rounded-full bg-white text-xs font-extrabold text-primary-700"
-                aria-hidden="true"
-              >
-                {iniciais(nomeUsuario)}
-              </span>
+              <span aria-hidden="true">{iniciais(nomeUsuario)}</span>
             </button>
 
             {menuAberto ? (
               <div
                 role="menu"
                 aria-label="Conta"
-                className="absolute right-0 top-[calc(100%+6px)] z-40 w-48 divide-y divide-line-soft overflow-hidden rounded-2xl border border-line bg-card shadow-popover"
+                className="absolute right-0 top-[calc(100%+6px)] z-40 w-48 divide-y divide-line-soft overflow-hidden rounded-2xl border border-line bg-card"
               >
                 {aoAbrirPerfil ? (
                   <button

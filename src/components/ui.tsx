@@ -1,20 +1,24 @@
 import type { ReactNode } from 'react'
 import type { VarianteBotao } from '../lib/dominio'
+import { HORARIOS_PADRAO } from '../lib/constants'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { LucideIcon } from 'lucide-react'
-import { ArrowLeft, ChevronDown, MoreVertical, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, MoreVertical, TriangleAlert, X } from 'lucide-react'
 
 const VARIA: Record<VarianteBotao, string> = {
-  primario: 'bg-teal text-white hover:bg-primario-hover border border-teal hover:border-primario-hover',
+  primario:
+    'bg-teal-solid text-white hover:bg-primario-hover border border-teal-solid hover:border-primario-hover',
   vinho: 'bg-perigo text-white hover:bg-perigo-hover border border-perigo hover:border-perigo-hover',
   sucesso:
     'bg-success text-white hover:bg-success/90 border border-success hover:border-success/90',
-  secundario: 'bg-paper text-ink border border-line hover:border-teal hover:text-teal',
+  secundario:
+    'bg-paper text-ink border border-line hover:border-teal hover:text-teal dark:border-white/10 dark:bg-[#14191d] dark:font-semibold dark:text-white dark:hover:border-white/20 dark:hover:text-white',
   fantasma: 'border border-transparent text-muted hover:text-ink hover:bg-line-soft',
   perigo:
     'bg-perigo-fundo text-perigo-texto border border-perigo/20 hover:border-perigo/30',
-  claro: 'bg-neutro-100 text-primary-700 hover:bg-neutro-200',
+  claro:
+    'bg-neutro-100 text-primary-700 hover:bg-neutro-200 dark:bg-[#1c2227] dark:text-gray-300 dark:hover:bg-[#232a30]',
 }
 
 type BotaoProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -27,7 +31,7 @@ export function Botao({ variante = 'secundario', className = '', children, ...pr
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 ${VARIA[variante]} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 dark:rounded-full ${VARIA[variante]} ${className}`}
       {...props}
     >
       {children}
@@ -37,9 +41,12 @@ export function Botao({ variante = 'secundario', className = '', children, ...pr
 
 type RotuloProps = React.LabelHTMLAttributes<HTMLLabelElement>
 
-export function Rotulo({ htmlFor, children }: RotuloProps) {
+export function Rotulo({ htmlFor, children, className = '' }: RotuloProps) {
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-sm font-semibold text-neutro-800">
+    <label
+      htmlFor={htmlFor}
+      className={`mb-1 block text-sm font-semibold text-neutro-800 dark:text-[11px] dark:font-semibold dark:uppercase dark:tracking-wider dark:text-[#498896] ${className}`}
+    >
       {children}
     </label>
   )
@@ -74,10 +81,10 @@ export function Chip({ ativo, children, ...props }: ChipProps) {
     <button
       type="button"
       aria-pressed={ativo}
-      className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+      className={`rounded-xl border px-3.5 py-3 text-[13px] font-semibold transition-colors ${
         ativo
-          ? 'border-teal bg-teal text-white'
-          : 'border-line bg-paper text-muted hover:border-teal hover:text-teal'
+          ? 'border-teal-solid bg-teal-solid text-white dark:border-[#498896] dark:bg-[#0d5c68]'
+          : 'border-line bg-chip text-muted hover:border-teal hover:text-teal dark:border-[#1f262b] dark:bg-[#0b0f12] dark:text-gray-400 dark:hover:border-[#498896] dark:hover:text-[#498896]'
       }`}
       {...props}
     >
@@ -127,7 +134,7 @@ export function MenuKebab({ rotulo, itens }: { rotulo: string; itens: ItemMenuKe
           <div
             role="menu"
             aria-label={rotulo}
-            className="absolute right-0 top-full z-50 mt-1 w-40 divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card py-0.5 shadow-xl"
+            className="absolute right-0 top-full z-50 mt-1 w-40 divide-y divide-line-soft overflow-hidden rounded-xl border border-line bg-card py-0.5"
           >
             {itens.map((item, i) => (
               <button
@@ -167,6 +174,172 @@ export function Kicker({ className = '', children }: { className?: string; child
   )
 }
 
+/**
+ * Item de menu em cartão (referência "Ajustes"): ladrilho de ícone teal,
+ * rótulo 15px e seta à direita. `indicador` acende um ponto âmbar (ex.:
+ * novas notificações).
+ */
+export function LinhaNav({
+  Icone,
+  rotulo,
+  onClick,
+  indicador = false,
+  destaque = false,
+}: {
+  Icone: LucideIcon
+  rotulo: string
+  onClick: () => void
+  indicador?: boolean
+  /** Referência "Departamentos": card p-4 e ladrilho 44px com borda teal. */
+  destaque?: boolean
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onClick}
+        className={`flex min-h-[68px] w-full items-center gap-4 rounded-2xl border border-line bg-card p-3.5 text-left transition-all duration-150 hover:border-teal/40 active:scale-[0.99] dark:border-white/[0.04] dark:bg-[#14191d] dark:hover:border-[#0d5c68]/60 ${
+          destaque ? 'dark:p-4' : ''
+        }`}
+      >
+        <span
+          className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-tint text-teal ${
+            destaque
+              ? 'dark:size-11 dark:border dark:border-[#0d5c68]/40 dark:bg-[#0d5c68]/25 dark:text-[#498896]'
+              : 'dark:bg-[#0d5c68]/20 dark:text-[#498896]'
+          }`}
+        >
+          <Icone className="size-5" strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-bold text-ink dark:text-[15px] dark:font-semibold dark:text-gray-100">
+            {rotulo}
+          </span>
+        </span>
+        {indicador ? (
+          <span
+            className="size-2 shrink-0 rounded-full bg-amber dark:bg-[#D48806]"
+            aria-hidden="true"
+          />
+        ) : null}
+        <ChevronRight
+          className="size-5 shrink-0 text-faint dark:text-gray-500"
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      </button>
+    </li>
+  )
+}
+
+/** Valor interno da opção que abre a digitação livre de um horário. */
+const OUTRO_HORARIO = '__outro'
+
+type SelectHoraProps = {
+  id?: string
+  /** Horário no padrão 24h (HH:MM). */
+  value: string
+  aoMudar: (valor: string) => void
+  /** Horários prontos da lista; o valor atual entra mesmo sendo personalizado. */
+  sugestoes?: readonly string[]
+  className?: string
+}
+
+function horaValida(hora: string): boolean {
+  const partes = /^(\d{2}):(\d{2})$/.exec(hora)
+  return partes !== null && Number(partes[1]) <= 23 && Number(partes[2]) <= 59
+}
+
+/** Deixa a digitação enxuta: só dígitos, com os dois-pontos automático. */
+function digitarHora(entrada: string): string {
+  const digitos = entrada.replace(/\D/g, '').slice(0, 4)
+  return digitos.length <= 2 ? digitos : `${digitos.slice(0, 2)}:${digitos.slice(2)}`
+}
+
+/**
+ * Seletor de horário sempre em 24h. O `<input type="time">` nativo segue a
+ * região do sistema (12h em máquinas em inglês), então aqui a escolha é uma
+ * lista pronta de horários e, para os demais, a digitação livre em HH:MM.
+ */
+export function SelectHora({
+  id,
+  value,
+  aoMudar,
+  sugestoes = HORARIOS_PADRAO,
+  className = '',
+}: SelectHoraProps) {
+  const [livre, setLivre] = useState(false)
+  const [texto, setTexto] = useState(value)
+
+  const lista = [...new Set([...sugestoes, value])].filter((hora) => hora !== '').sort()
+
+  if (livre) {
+    return (
+      <div className="flex items-stretch gap-2">
+        <Input
+          id={id}
+          className={`min-w-0 flex-1 ${className}`}
+          value={texto}
+          placeholder="19:30"
+          inputMode="numeric"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="done"
+          autoFocus
+          onChange={(e) => {
+            const digitos = digitarHora(e.target.value)
+            setTexto(digitos)
+            if (horaValida(digitos)) aoMudar(digitos)
+          }}
+          onBlur={() => {
+            if (horaValida(texto)) {
+              if (sugestoes.includes(texto)) setLivre(false)
+              return
+            }
+            // Inválido: volta ao último horário guardado.
+            setTexto(value)
+            if (sugestoes.includes(value)) setLivre(false)
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            setLivre(false)
+            setTexto(value)
+          }}
+          className="shrink-0 rounded-xl border border-line bg-paper px-4 text-sm font-bold text-ink transition-colors hover:border-teal hover:text-teal"
+        >
+          Lista
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <Select
+      id={id}
+      className={className}
+      value={value}
+      onChange={(e) => {
+        if (e.target.value === OUTRO_HORARIO) {
+          setTexto(value)
+          setLivre(true)
+          return
+        }
+        aoMudar(e.target.value)
+      }}
+    >
+      {value === '' ? <option value="">Horário…</option> : null}
+      {lista.map((hora) => (
+        <option key={hora} value={hora}>
+          {hora}
+        </option>
+      ))}
+      <option value={OUTRO_HORARIO}>Outro horário…</option>
+    </Select>
+  )
+}
+
 type ToggleProps = {
   checked: boolean
   aoMudar: (valor: boolean) => void
@@ -189,11 +362,11 @@ export function Toggle({ checked, aoMudar, rotulo, className = '', disabled }: T
       className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
         disabled
           ? 'cursor-not-allowed bg-line'
-          : `cursor-pointer ${checked ? 'bg-teal' : 'bg-line'}`
+          : `cursor-pointer ${checked ? 'bg-teal-solid' : 'bg-line'}`
       } ${className}`}
     >
       <span
-        className={`absolute top-0.5 block size-5 rounded-full bg-paper shadow-sm transition-transform duration-200 ${
+        className={`absolute top-0.5 block size-5 rounded-full bg-white transition-transform duration-200 ${
           checked ? 'translate-x-5' : 'translate-x-0.5'
         }`}
       />
@@ -209,7 +382,7 @@ type VazioProps = {
 
 export function Vazio({ icone: Icone, titulo, acao }: VazioProps) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl bg-neutro-100 px-4 py-8 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-neutro-100 px-4 py-8 text-center dark:border-white/[0.04] dark:bg-[#14191d]">
       {Icone ? <Icone className="size-8 text-neutro-500" aria-hidden="true" /> : null}
       <p className="max-w-md text-sm font-semibold text-neutro-600">{titulo}</p>
       {acao}
@@ -524,7 +697,7 @@ export function Modal({
           transition: `transform ${saindo ? DURACAO_SAIDA : DURACAO_ENTRADA}ms cubic-bezier(0.32, 0.72, 0, 1)`,
         }
 
-  // Portal para o body: a folha pode nascer dentro de headers com backdrop-blur
+  // Portal para o body: a folha pode nascer dentro de headers fixos
   // (que criam containing block e prendem o `fixed` na caixa do elemento).
   return createPortal(
     <dialog
@@ -548,7 +721,7 @@ export function Modal({
       }}
     >
       <div className="flex min-h-full flex-col">
-        <div className="sticky top-0 z-10 rounded-t-[24px] bg-superficie">
+        <div className="sticky top-0 z-10 rounded-t-[24px] bg-superficie dark:bg-[#14191d]">
           <div
             onPointerDown={pressionarAlca}
             onPointerMove={moverAlca}
@@ -556,16 +729,16 @@ export function Modal({
             onPointerCancel={cancelarAlca}
             className="flex cursor-grab touch-none items-center justify-center pb-1 pt-2.5 select-none active:cursor-grabbing"
           >
-            <span className="h-1.5 w-10 rounded-full bg-neutro-300" aria-hidden="true" />
+            <span className="h-1.5 w-10 rounded-full bg-neutro-300 dark:bg-white/20" aria-hidden="true" />
           </div>
-          <div className="grid min-h-11 grid-cols-[44px_1fr_44px] items-start gap-2 px-5 pb-4 pt-1">
+          <div className="grid min-h-11 grid-cols-[44px_1fr_44px] items-start gap-2 px-4 pb-4 pt-1">
             <div>
               {aoVoltar ? (
                 <button
                   type="button"
                   onClick={aoVoltar}
                   aria-label="Voltar"
-                  className="-ml-2.5 grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-neutro-100"
+                  className="-ml-2.5 grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-neutro-100 dark:text-gray-300 dark:hover:bg-white/5"
                 >
                   <ArrowLeft className="size-5" strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -593,7 +766,7 @@ export function Modal({
                 type="button"
                 onClick={aoFechar}
                 aria-label="Fechar"
-                className="-mr-2.5 grid size-11 place-items-center rounded-full bg-neutro-100 text-ink transition-colors hover:bg-neutro-200"
+                className="-mr-2.5 grid size-11 place-items-center rounded-full bg-neutro-100 text-ink transition-colors hover:bg-neutro-200 dark:bg-[#1F262B] dark:text-gray-200 dark:hover:bg-[#2a3238]"
               >
                 <X className="size-5" strokeWidth={2} aria-hidden="true" />
               </button>
@@ -603,7 +776,7 @@ export function Modal({
         {descricao && cartaoAviso ? (
           <div
             id="modal-descricao"
-            className="mx-5 mb-1 mt-1 flex gap-3 rounded-2xl bg-neutro-100 p-4"
+            className="mx-4 mb-1 mt-1 flex gap-3 rounded-2xl border border-line bg-neutro-100 p-4 dark:border-white/[0.04] dark:bg-[#1c2227]"
           >
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-superficie text-perigo">
               <TriangleAlert className="size-5" strokeWidth={2} aria-hidden="true" />

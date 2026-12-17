@@ -9,6 +9,8 @@ import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Building2,
+  CalendarClock,
   Eye,
   FileDown,
   ListPlus,
@@ -17,11 +19,10 @@ import {
   Pencil,
   PencilLine,
   Plus,
-  RefreshCcw,
   Share2,
   Trash2,
 } from 'lucide-react'
-import { ORDEM_DIAS, infoDia } from '../lib/constants'
+import { HORARIOS_DISPARO, ORDEM_DIAS, infoDia } from '../lib/constants'
 import { isoDeHoje } from '../lib/datas'
 import {
   TITULO_TPL,
@@ -37,7 +38,7 @@ import { ErroAuth, carregarSetorExtenso, salvarDadosSetor } from '../lib/authApi
 import type { TipoToast } from './Toast'
 import { baixarPdf } from '../lib/export'
 import TplCard from './TplCard'
-import { Botao, Chip, Input, MenuKebab, Modal, PopConfirm, Rotulo, Select, Vazio } from './ui'
+import { Botao, Chip, Input, LinhaNav, MenuKebab, Modal, PopConfirm, Rotulo, Select, SelectHora, Vazio } from './ui'
 import { CardHeroTpl, LinhaTpl } from './CardsDesignacao'
 import { novoId } from '../lib/utilitarios'
 import { BarraFixa, MenuAcoesDesignacao } from './CabecalhoDesignacao'
@@ -55,6 +56,9 @@ type FormPeriodo = {
   dupla: [string, string]
 }
 type Formulario = FormPonto | FormLocal | FormPeriodo | null
+
+/** Seções da configuração do TPL (lista em Ajustes → Departamentos). */
+export type SecaoConfigTpl = 'pontos' | 'locais' | 'escala'
 
 type Excluindo = { tipo: 'ponto' | 'local' | 'periodo'; id: string; nome: string } | null
 
@@ -77,68 +81,52 @@ function periodoForm(dados: DadosTpl): FormPeriodo {
   }
 }
 
-function CartaoSecao({
-  titulo,
+/**
+ * Página de uma seção da configuração do TPL: descrição, lista em cartão
+ * (ou estado vazio) e botão "+ Adicionar" em largura total.
+ */
+function PaginaSecaoTpl({
   descricao,
   icone: Icone,
   quantidade,
+  textoVazio,
+  rotuloAdicionar,
   aoNovo,
-  vazio,
   desabilitado,
   children,
 }: {
-  titulo: string
   descricao: string
   icone: LucideIcon
   quantidade: number
+  textoVazio: string
+  rotuloAdicionar: string
   aoNovo: () => void
-  vazio: { texto: string; rotulo: string; desabilitado?: boolean }
-  /** Trava os botões de criar enquanto o setor ainda carrega. */
   desabilitado?: boolean
   children?: ReactNode
 }) {
   return (
-    <section className="space-y-2">
-      <div className="flex items-end justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <h3 className="flex items-center gap-1.5 text-base font-semibold text-ink">
-            <Icone className="size-4 text-teal" aria-hidden="true" />
-            {titulo}
-          </h3>
-          <p className="mt-0.5 text-[13px] text-muted">{descricao}</p>
-        </div>
-        {quantidade ? (
-          <button
-            type="button"
-            aria-label={vazio.rotulo}
-            title={vazio.rotulo}
-            onClick={aoNovo}
-            disabled={desabilitado}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-teal text-white shadow-sm transition-all hover:bg-primario-hover active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus className="size-5" aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>
-      <div className="rounded-2xl bg-card p-4 shadow-sm">
+    <div className="space-y-4">
+      <p className="px-1 text-[13px] text-muted">{descricao}</p>
+      <section className="rounded-2xl border border-line bg-card p-4">
         {quantidade ? (
           children
         ) : (
-          <div className="flex flex-col items-center gap-3 py-5 text-center">
+          <div className="flex flex-col items-center gap-2 py-6 text-center">
             <Icone className="size-7 text-muted" aria-hidden="true" />
-            <p className="max-w-sm text-sm text-muted">{vazio.texto}</p>
-            <Botao
-              variante="primario"
-              onClick={aoNovo}
-              disabled={vazio.desabilitado || desabilitado}
-            >
-              <ListPlus className="size-4" aria-hidden="true" />
-              {vazio.rotulo}
-            </Botao>
+            <p className="max-w-sm text-sm text-muted">{textoVazio}</p>
           </div>
         )}
-      </div>
-    </section>
+      </section>
+      <Botao
+        variante="primario"
+        className="w-full"
+        onClick={aoNovo}
+        disabled={desabilitado}
+      >
+        <Plus className="size-4" aria-hidden="true" />
+        {rotuloAdicionar}
+      </Botao>
+    </div>
   )
 }
 
@@ -152,8 +140,10 @@ export default function TelaTpl({
   aoSair,
   aoIrParaPessoas,
   aoAbrirConfiguracao,
+  aoIrParaSecaoConfig,
   aoRegistrarVoltar,
   modoConfiguracao = false,
+  secaoConfig = null,
 }: {
   slug: string
   aoAvisar: (texto: string, tipo?: TipoToast) => void
@@ -161,10 +151,14 @@ export default function TelaTpl({
   aoIrParaPessoas?: () => void
   /** Abre a configuração do TPL (a estrutura mora em Ajustes). */
   aoAbrirConfiguracao?: () => void
+  /** Na configuração, abre a página de uma seção. */
+  aoIrParaSecaoConfig?: (secao: SecaoConfigTpl) => void
   /** Diz ao header global como "voltar" dentro da tela (fecha o editor de escala). */
   aoRegistrarVoltar?: (aoVoltar: (() => void) | null) => void
   /** Em Ajustes, mostra a estrutura do setor; fora dele, a escala. */
   modoConfiguracao?: boolean
+  /** Em Ajustes, seção aberta; null exibe a lista de opções. */
+  secaoConfig?: SecaoConfigTpl | null
 }) {
   const [dadosBrutos, setDadosBrutos] = useState<unknown>(null)
   const [voluntariosTpl, setVoluntariosTpl] = useState<VoluntarioTpl[]>([])
@@ -489,7 +483,7 @@ export default function TelaTpl({
     : ''
 
   return (
-    <div className={`space-y-5 ${ajustando && !modoConfiguracao ? 'pb-24' : ''}`}>
+    <div className={`space-y-6 ${ajustando && !modoConfiguracao ? 'pb-24' : ''}`}>
       {migracaoLegada && carregado ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-teal-tint px-3 py-3 text-[13px] text-ink">
           <p className="min-w-0 flex-1">
@@ -502,10 +496,11 @@ export default function TelaTpl({
         </div>
       ) : null}
       {!modoConfiguracao ? (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {ajustando ? null : (
             <MenuAcoesDesignacao
               flutuante
+              fundo="bottom-[calc(5rem+env(safe-area-inset-bottom,0px))]"
               rotulo="Ações da lista fixa"
               acoes={[
                 {
@@ -594,7 +589,7 @@ export default function TelaTpl({
                     const ponto = dados.pontos.find((p) => p.id === periodo.pontoId)
                     const local = dados.locais.find((l) => l.id === periodo.localId)
                     return (
-                      <article key={periodo.id} className="rounded-2xl bg-card p-4 shadow-sm">
+                      <article key={periodo.id} className="rounded-2xl border border-line bg-card p-4">
                         <p className="text-sm font-semibold text-ink">
                           {infoDia(periodo.diaSemana).nome} · {turnoTexto(periodo)}
                         </p>
@@ -664,17 +659,21 @@ export default function TelaTpl({
                 turno={turnoDestaque}
                 local={localDestaque}
                 nomes={nomesDestaque}
+                variante="interno"
               />
               {posteriores.length ? (
                 <section className="space-y-3">
-                  <h3 className="px-1 text-lg font-semibold text-ink">Próximas designações</h3>
-                  <div className="flex flex-col gap-2">
+                  <h3 className="text-[17px] font-semibold text-ink dark:text-white">
+                    Próximas designações
+                  </h3>
+                  <div className="flex flex-col gap-3">
                     {posteriores.map((oc) => {
                       const ponto = dados.pontos.find((p) => p.id === oc.periodo.pontoId)
                       const local = dados.locais.find((l) => l.id === oc.periodo.localId)
                       return (
                         <LinhaTpl
                           key={oc.key}
+                          variante="interno"
                           item={{
                             key: oc.key,
                             iso: oc.iso,
@@ -719,165 +718,179 @@ export default function TelaTpl({
             </p>
           ) : null}
 
-          <CartaoSecao
-            titulo="Pontos de apoio"
-            descricao="Onde a equipe retira o carrinho"
-            icone={MapPin}
-            quantidade={dados.pontos.length}
-            aoNovo={novoPonto}
-            desabilitado={!carregado}
-            vazio={{
-              texto: 'Nenhum ponto de apoio. Cadastre onde a equipe retira o carrinho.',
-              rotulo: 'Adicionar ponto de apoio',
-            }}
-          >
-            <ul className="divide-y divide-line-soft">
-              {dados.pontos.map((p) => (
-                <li
-                  key={p.id}
-                  className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <span className="min-w-0 truncate text-sm font-semibold text-ink">
-                    {p.nome}
-                  </span>
-                  <MenuKebab
-                    rotulo={`Opções de ${p.nome}`}
-                    itens={[
-                      {
-                        rotulo: 'Editar',
-                        icone: <Pencil className="size-4" aria-hidden="true" />,
-                        onClick: () => {
-                          setErroForm('')
-                          setForm({ tipo: 'ponto', id: p.id, nome: p.nome })
-                        },
-                      },
-                      {
-                        rotulo: 'Excluir',
-                        icone: <Trash2 className="size-4" aria-hidden="true" />,
-                        perigo: true,
-                        onClick: () =>
-                          setExcluindo({ tipo: 'ponto', id: p.id, nome: p.nome }),
-                      },
-                    ]}
-                  />
-                </li>
-              ))}
+          {!secaoConfig ? (
+            <ul className="space-y-3">
+              <LinhaNav
+                Icone={MapPin}
+                rotulo="Pontos de apoio"
+                onClick={() => aoIrParaSecaoConfig?.('pontos')}
+              />
+              <LinhaNav
+                Icone={Building2}
+                rotulo="Locais"
+                onClick={() => aoIrParaSecaoConfig?.('locais')}
+              />
+              <LinhaNav
+                Icone={CalendarClock}
+                rotulo="Escala"
+                onClick={() => aoIrParaSecaoConfig?.('escala')}
+              />
             </ul>
-          </CartaoSecao>
-
-          <CartaoSecao
-            titulo="Locais"
-            descricao="Onde a equipe trabalha com o carrinho"
-            icone={MapPin}
-            quantidade={dados.locais.length}
-            aoNovo={novoLocal}
-            desabilitado={!carregado}
-            vazio={{
-              texto: 'Nenhum local cadastrado. Cadastre onde a equipe vai trabalhar com o carrinho.',
-              rotulo: 'Adicionar local',
-            }}
-          >
-            <ul className="divide-y divide-line-soft">
-              {dados.locais.map((local) => (
-                <li
-                  key={local.id}
-                  className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <span className="min-w-0 truncate text-sm font-semibold text-ink">
-                    {local.nome}
-                  </span>
-                  <MenuKebab
-                    rotulo={`Opções de ${local.nome}`}
-                    itens={[
-                      {
-                        rotulo: 'Editar',
-                        icone: <Pencil className="size-4" aria-hidden="true" />,
-                        onClick: () => {
-                          setErroForm('')
-                          setForm({ tipo: 'local', id: local.id, nome: local.nome })
+          ) : !carregado ? (
+            <section className="h-[15rem] animate-pulse rounded-2xl bg-card" aria-hidden="true" />
+          ) : secaoConfig === 'pontos' ? (
+            <PaginaSecaoTpl
+              descricao="Onde a equipe retira o carrinho"
+              icone={MapPin}
+              quantidade={dados.pontos.length}
+              textoVazio="Nenhum ponto de apoio. Cadastre onde a equipe retira o carrinho."
+              rotuloAdicionar="Adicionar ponto de apoio"
+              aoNovo={novoPonto}
+              desabilitado={falhaCarga}
+            >
+              <ul className="divide-y divide-line-soft">
+                {dados.pontos.map((p) => (
+                  <li
+                    key={p.id}
+                    className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <span className="min-w-0 truncate text-sm font-semibold text-ink">
+                      {p.nome}
+                    </span>
+                    <MenuKebab
+                      rotulo={`Opções de ${p.nome}`}
+                      itens={[
+                        {
+                          rotulo: 'Editar',
+                          icone: <Pencil className="size-4" aria-hidden="true" />,
+                          onClick: () => {
+                            setErroForm('')
+                            setForm({ tipo: 'ponto', id: p.id, nome: p.nome })
+                          },
                         },
-                      },
-                      {
-                        rotulo: 'Excluir',
-                        icone: <Trash2 className="size-4" aria-hidden="true" />,
-                        perigo: true,
-                        onClick: () =>
-                          setExcluindo({ tipo: 'local', id: local.id, nome: local.nome }),
-                      },
-                    ]}
-                  />
-                </li>
-              ))}
-            </ul>
-          </CartaoSecao>
-
-          <CartaoSecao
-            titulo="Períodos e dias"
-            descricao="Dia, horário, ponto e dupla fixa de cada período"
-            icone={RefreshCcw}
-            quantidade={dados.periodos.length}
-            aoNovo={novoPeriodo}
-            desabilitado={!carregado}
-            vazio={{
-              texto: dados.pontos.length
-                ? 'Nenhum período. Defina o dia da semana e o turno (ex.: Quinta · Manhã).'
-                : 'Cadastre um ponto de apoio antes de criar períodos.',
-              rotulo: 'Adicionar período',
-              desabilitado: !dados.pontos.length,
-            }}
-          >
-            <ul className="divide-y divide-line-soft">
-              {[...dados.periodos]
-                .sort(
-                  (a, b) =>
-                    a.diaSemana - b.diaSemana || a.inicio.localeCompare(b.inicio),
-                )
-                .map((p) => {
-                  const ponto = dados.pontos.find((x) => x.id === p.pontoId)
-                  const local = dados.locais.find((x) => x.id === p.localId)
-                  const rotuloPeriodo = `${infoDia(p.diaSemana).nome} ${turnoTexto(p)}`
-                  const dupla = (p.dupla ?? [])
-                    .map((id) => porId.get(id)?.nome)
-                    .filter((nome): nome is string => Boolean(nome))
-                  return (
-                    <li
-                      key={p.id}
-                      className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-                    >
-                      <span className="min-w-0 text-sm text-ink">
-                        <span className="block font-semibold">
-                          {infoDia(p.diaSemana).nome} · {turnoTexto(p)}
-                        </span>
-                        <span className="block text-muted">
-                          Retirada: {ponto?.nome ?? 'Ponto removido'} · Local:{' '}
-                          {local?.nome ?? 'A definir'}
-                        </span>
-                        <span className={dupla.length ? 'block font-semibold text-teal' : 'block text-crimson'}>
-                          {dupla.length ? dupla.join(' / ') : 'Dupla não definida'}
-                        </span>
-                      </span>
-                      <MenuKebab
-                        rotulo={`Opções de ${rotuloPeriodo}`}
-                        itens={[
-                          {
-                            rotulo: 'Editar',
-                            icone: <Pencil className="size-4" aria-hidden="true" />,
-                            onClick: () => editarPeriodo(p),
+                        {
+                          rotulo: 'Excluir',
+                          icone: <Trash2 className="size-4" aria-hidden="true" />,
+                          perigo: true,
+                          onClick: () =>
+                            setExcluindo({ tipo: 'ponto', id: p.id, nome: p.nome }),
+                        },
+                      ]}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </PaginaSecaoTpl>
+          ) : secaoConfig === 'locais' ? (
+            <PaginaSecaoTpl
+              descricao="Onde a equipe trabalha com o carrinho"
+              icone={Building2}
+              quantidade={dados.locais.length}
+              textoVazio="Nenhum local cadastrado. Cadastre onde a equipe vai trabalhar com o carrinho."
+              rotuloAdicionar="Adicionar local"
+              aoNovo={novoLocal}
+              desabilitado={falhaCarga}
+            >
+              <ul className="divide-y divide-line-soft">
+                {dados.locais.map((local) => (
+                  <li
+                    key={local.id}
+                    className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <span className="min-w-0 truncate text-sm font-semibold text-ink">
+                      {local.nome}
+                    </span>
+                    <MenuKebab
+                      rotulo={`Opções de ${local.nome}`}
+                      itens={[
+                        {
+                          rotulo: 'Editar',
+                          icone: <Pencil className="size-4" aria-hidden="true" />,
+                          onClick: () => {
+                            setErroForm('')
+                            setForm({ tipo: 'local', id: local.id, nome: local.nome })
                           },
-                          {
-                            rotulo: 'Excluir',
-                            icone: <Trash2 className="size-4" aria-hidden="true" />,
-                            perigo: true,
-                            onClick: () =>
-                              setExcluindo({ tipo: 'periodo', id: p.id, nome: rotuloPeriodo }),
-                          },
-                        ]}
-                      />
-                    </li>
+                        },
+                        {
+                          rotulo: 'Excluir',
+                          icone: <Trash2 className="size-4" aria-hidden="true" />,
+                          perigo: true,
+                          onClick: () =>
+                            setExcluindo({ tipo: 'local', id: local.id, nome: local.nome }),
+                        },
+                      ]}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </PaginaSecaoTpl>
+          ) : (
+            <PaginaSecaoTpl
+              descricao="Dia, horário, ponto e dupla fixa de cada período"
+              icone={CalendarClock}
+              quantidade={dados.periodos.length}
+              textoVazio={
+                dados.pontos.length
+                  ? 'Nenhum período. Defina o dia da semana e o turno (ex.: Quinta · Manhã).'
+                  : 'Cadastre um ponto de apoio antes de criar períodos.'
+              }
+              rotuloAdicionar="Adicionar período"
+              aoNovo={novoPeriodo}
+              desabilitado={falhaCarga || !dados.pontos.length}
+            >
+              <ul className="divide-y divide-line-soft">
+                {[...dados.periodos]
+                  .sort(
+                    (a, b) =>
+                      a.diaSemana - b.diaSemana || a.inicio.localeCompare(b.inicio),
                   )
-                })}
-            </ul>
-          </CartaoSecao>
+                  .map((p) => {
+                    const ponto = dados.pontos.find((x) => x.id === p.pontoId)
+                    const local = dados.locais.find((x) => x.id === p.localId)
+                    const rotuloPeriodo = `${infoDia(p.diaSemana).nome} ${turnoTexto(p)}`
+                    const dupla = (p.dupla ?? [])
+                      .map((id) => porId.get(id)?.nome)
+                      .filter((nome): nome is string => Boolean(nome))
+                    return (
+                      <li
+                        key={p.id}
+                        className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+                      >
+                        <span className="min-w-0 text-sm text-ink">
+                          <span className="block font-semibold">
+                            {infoDia(p.diaSemana).nome} · {turnoTexto(p)}
+                          </span>
+                          <span className="block text-muted">
+                            Retirada: {ponto?.nome ?? 'Ponto removido'} · Local:{' '}
+                            {local?.nome ?? 'A definir'}
+                          </span>
+                          <span className={dupla.length ? 'block font-semibold text-teal' : 'block text-crimson'}>
+                            {dupla.length ? dupla.join(' / ') : 'Dupla não definida'}
+                          </span>
+                        </span>
+                        <MenuKebab
+                          rotulo={`Opções de ${rotuloPeriodo}`}
+                          itens={[
+                            {
+                              rotulo: 'Editar',
+                              icone: <Pencil className="size-4" aria-hidden="true" />,
+                              onClick: () => editarPeriodo(p),
+                            },
+                            {
+                              rotulo: 'Excluir',
+                              icone: <Trash2 className="size-4" aria-hidden="true" />,
+                              perigo: true,
+                              onClick: () =>
+                                setExcluindo({ tipo: 'periodo', id: p.id, nome: rotuloPeriodo }),
+                            },
+                          ]}
+                        />
+                      </li>
+                    )
+                  })}
+              </ul>
+            </PaginaSecaoTpl>
+          )}
         </div>
       )}
 
@@ -927,7 +940,7 @@ export default function TelaTpl({
         titulo="Lista fixa de designações"
         descricao="Cada dupla se repete no período indicado."
       >
-        <div className="space-y-2 px-5 pb-8 pt-2">
+        <div className="space-y-2 px-4 pb-8 pt-2">
           {linhasFixas.map((linha) => (
             <article key={linha.id} className="rounded-xl bg-card p-4">
               <p className="text-sm font-semibold text-ink">
@@ -971,7 +984,7 @@ export default function TelaTpl({
 
       >
         {form ? (
-          <div className="space-y-4 px-5 py-4">
+          <div className="space-y-4 px-4 py-4">
             {form.tipo === 'ponto' ? (
               <div>
                 <Rotulo htmlFor="tpl-ponto-nome">Onde retirar o carrinho</Rotulo>
@@ -1066,20 +1079,20 @@ export default function TelaTpl({
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <Rotulo htmlFor="tpl-periodo-inicio">Início</Rotulo>
-                      <Input
+                      <SelectHora
                         id="tpl-periodo-inicio"
-                        type="time"
                         value={form.inicio}
-                        onChange={(e) => setForm({ ...form, inicio: e.target.value })}
+                        sugestoes={HORARIOS_DISPARO}
+                        aoMudar={(hora) => setForm({ ...form, inicio: hora })}
                       />
                     </div>
                     <div>
                       <Rotulo htmlFor="tpl-periodo-fim">Fim</Rotulo>
-                      <Input
+                      <SelectHora
                         id="tpl-periodo-fim"
-                        type="time"
                         value={form.fim}
-                        onChange={(e) => setForm({ ...form, fim: e.target.value })}
+                        sugestoes={HORARIOS_DISPARO}
+                        aoMudar={(hora) => setForm({ ...form, fim: hora })}
                       />
                     </div>
                   </div>

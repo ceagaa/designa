@@ -89,20 +89,20 @@ export default function TelaVer({ payload }: { payload: string }) {
 
   return (
     <div className="min-h-svh bg-fundo">
-      <header className="bg-primary-500 px-5 pb-8 pt-6 text-white">
-        <div className="mx-auto flex w-full max-w-md items-start justify-between gap-3">
+      <header className="border-b border-line bg-superficie px-4 pb-6 pt-6 text-ink">
+        <div className="mx-auto flex w-full max-w-[640px] items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <span
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-primary-600"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-teal-tint text-teal"
               aria-hidden="true"
             >
               <MapPin className="size-5" strokeWidth={1.8} />
             </span>
             <div className="min-w-0">
-              <h1 className="text-lg font-extrabold leading-snug tracking-tight text-white">
+              <h1 className="text-lg font-bold leading-snug tracking-tight text-ink">
                 {dados.t}, {dados.c}
               </h1>
-              <p className="mt-0.5 text-xs font-semibold text-white/80">
+              <p className="mt-0.5 text-xs font-semibold text-muted">
                 {MESES[dados.m]} de {dados.a}
               </p>
             </div>
@@ -111,7 +111,7 @@ export default function TelaVer({ payload }: { payload: string }) {
         </div>
       </header>
 
-      <main className="mx-auto -mt-4 w-full max-w-md rounded-t-[24px] bg-fundo px-5 pt-6 pb-16">
+      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pt-6 pb-16">
         {destaque ? (
           <CardHeroCampo
             rotulo={rotuloDestaque}
@@ -169,7 +169,7 @@ export default function TelaVer({ payload }: { payload: string }) {
         ) : null}
       </main>
 
-      <footer className="mx-auto w-full max-w-md px-5 pb-10 text-center text-xs font-semibold text-muted">
+      <footer className="mx-auto w-full max-w-[640px] px-4 pb-10 text-center text-xs font-semibold text-muted">
         Atualizado automaticamente · Designa
       </footer>
     </div>

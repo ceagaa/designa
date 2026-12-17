@@ -191,7 +191,7 @@ export default function TelaConvite({
             cadastro de voluntários e configuração do departamento.
           </p>
         </div>
-        <div className="w-full rounded-xl border border-line bg-card p-4 text-left shadow-sm">
+        <div className="w-full rounded-xl border border-line bg-card p-4 text-left">
           <Kicker className="text-muted">Seu e-mail de acesso</Kicker>
           <p className="mt-1 flex items-center gap-2 break-all text-sm font-semibold text-ink">
             <Mail className="size-4 shrink-0 text-teal" aria-hidden="true" />
@@ -214,8 +214,8 @@ export default function TelaConvite({
   const info = fase.info
 
   return (
-    <div className="flex min-h-svh flex-col justify-center px-5 py-8">
-      <div className="mx-auto w-full max-w-md">
+    <div className="flex min-h-svh flex-col justify-center px-4 py-8">
+      <div className="mx-auto w-full max-w-[640px]">
         <header className="mb-5 text-center">
           <Logo alt="" className="mx-auto h-9 w-auto" />
           <h1 className="mt-4 text-[18px] font-bold leading-snug tracking-tight text-ink">

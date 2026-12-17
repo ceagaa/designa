@@ -134,20 +134,20 @@ export default function TelaAviPublica({ slug }: { slug: string }) {
 
   return (
     <div className="min-h-svh bg-fundo">
-      <header className="bg-primary-500 px-5 pb-8 pt-6 text-white">
-        <div className="mx-auto flex w-full max-w-md items-start gap-3">
+      <header className="border-b border-line bg-superficie px-4 pb-6 pt-6 text-ink">
+        <div className="mx-auto flex w-full max-w-[640px] items-start gap-3">
           <span
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-primary-600"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-teal-tint text-teal"
             aria-hidden="true"
           >
             <Radio className="size-5" strokeWidth={1.8} />
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-extrabold leading-snug tracking-tight text-white">
+            <h1 className="text-lg font-bold leading-snug tracking-tight text-ink">
               {TITULO_AVI}
               {congregacao ? `, ${congregacao}` : ''}
             </h1>
-            <p className="mt-0.5 text-xs font-semibold text-white/80">
+            <p className="mt-0.5 text-xs font-semibold text-muted">
               {mesAtivo ? `${nomeMes(mes)} de ${ano}` : 'Escala do setor'}
             </p>
           </div>
@@ -155,17 +155,17 @@ export default function TelaAviPublica({ slug }: { slug: string }) {
         </div>
       </header>
 
-      <main className="mx-auto -mt-4 w-full max-w-md rounded-t-[24px] bg-fundo px-5 pt-6 pb-16">
+      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pt-6 pb-16">
 
       {estado === 'carregando' ? (
         <div
-          className="flex items-center justify-center rounded-xl bg-card p-5 shadow-sm"
+          className="flex items-center justify-center rounded-xl border border-line bg-card p-5"
           aria-label="Carregando"
         >
           <Loader2 className="size-4 animate-spin text-teal" aria-hidden="true" />
         </div>
       ) : estado === 'erro' ? (
-        <div className="rounded-xl bg-card p-5 text-center shadow-sm">
+        <div className="rounded-xl border border-line bg-card p-5 text-center">
           <p className="text-sm text-muted">
             Não foi possível carregar esta escala. Verifique o link.
           </p>
@@ -183,7 +183,7 @@ export default function TelaAviPublica({ slug }: { slug: string }) {
           </div>
         </div>
       ) : estado === 'vazio' ? (
-        <div className="rounded-xl bg-card p-5 text-center shadow-sm">
+        <div className="rounded-xl border border-line bg-card p-5 text-center">
           <p className="text-sm text-muted">Nenhuma escala publicada neste link ainda.</p>
         </div>
       ) : (
@@ -227,7 +227,7 @@ export default function TelaAviPublica({ slug }: { slug: string }) {
       )}
       </main>
 
-      <footer className="mx-auto w-full max-w-md px-5 pb-10 text-center text-xs font-semibold text-muted">
+      <footer className="mx-auto w-full max-w-[640px] px-4 pb-10 text-center text-xs font-semibold text-muted">
         Atualizado automaticamente · Designa
       </footer>
     </div>

@@ -16,9 +16,9 @@ const ICONE: Record<Notificacao['tom'], typeof Bell> = {
 }
 
 const TOM: Record<Notificacao['tom'], { caixa: string; texto: string }> = {
-  neutro: { caixa: 'bg-canvas text-ink-soft', texto: 'text-muted' },
+  neutro: { caixa: 'border border-line bg-canvas text-ink-soft', texto: 'text-muted' },
   sucesso: { caixa: 'bg-success-bg text-success', texto: 'text-success' },
-  alerta: { caixa: 'bg-crimson-bg text-crimson', texto: 'text-crimson' },
+  alerta: { caixa: 'bg-amber-bg text-ink', texto: 'text-ink-soft' },
 }
 
 interface SinoProps {
@@ -96,11 +96,11 @@ export default function SinoNotificacoes({ notificacoes }: SinoProps) {
         aria-expanded={aberto}
         aria-haspopup="true"
         onClick={alternar}
-        className="relative flex size-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 active:bg-white/25"
+        className="hit-area relative flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line-soft hover:text-ink dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white"
       >
-        <Bell className="size-[22px]" strokeWidth={1.8} aria-hidden="true" />
+        <Bell className="size-6" strokeWidth={1.8} aria-hidden="true" />
         {novas > 0 ? (
-          <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-perigo text-[10px] font-bold text-white">
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber px-1 text-[10px] font-bold text-amber-ink dark:bg-[#EF4444] dark:text-white dark:ring-2 dark:ring-[#0B0F12]">
             {novas > 9 ? '9+' : novas}
           </span>
         ) : null}
@@ -110,7 +110,7 @@ export default function SinoNotificacoes({ notificacoes }: SinoProps) {
         <div
           role="menu"
           aria-label="Notificações"
-          className="absolute right-0 top-[calc(100%+6px)] z-20 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-card shadow-popover"
+          className="absolute right-0 top-[calc(100%+6px)] z-20 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-card"
         >
           <p className="border-b border-line-soft px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
             Notificações

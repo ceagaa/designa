@@ -109,6 +109,7 @@ export function normalizarEstado(bruto: unknown): Estado {
       diaSemana: Number(c.diaSemana),
       fixo: c.fixo || null,
       ajudanteFixo: c.ajudanteFixo || null,
+      semAjudante: c.semAjudante === true,
     }))
 
   const normalizarRegras = (bruto: unknown): RegrasPorDepartamento | undefined => {
