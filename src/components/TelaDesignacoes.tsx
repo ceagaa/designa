@@ -73,15 +73,12 @@ export default function TelaDesignacoes({
   const setoresAtivos: SetorId[] =
     usuario.papel === 'ADMIN'
       ? ['CAMPO', 'TPL']
-      : usuario.setor
+      : usuario.setor && usuario.setor !== 'AUDIO_VIDEO'
         ? [usuario.setor]
         : []
 
   const emBreve: Array<{ titulo: string; icone: LucideIcon }> = [
     { titulo: 'Pregação Rural', icone: CalendarDays },
-    ...(setoresAtivos.includes('AUDIO_VIDEO')
-      ? []
-      : [{ titulo: 'Áudio, Vídeo & Indicadores', icone: Radio }]),
     { titulo: 'Visita do Superintendente', icone: Briefcase },
   ]
 

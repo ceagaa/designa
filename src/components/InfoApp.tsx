@@ -27,8 +27,8 @@ export default function InfoApp({
 
   const caixa =
     variante === 'cabecalho'
-      ? 'flex size-11 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line-soft hover:text-ink'
-      : 'flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-card text-ink-soft transition-colors hover:border-teal/40 hover:text-teal'
+      ? 'flex size-8 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-line-soft hover:text-ink dark:text-slate-400 dark:hover:bg-transparent dark:hover:text-white'
+      : 'flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-card text-ink-soft transition-colors hover:border-teal/40 hover:text-teal dark:border-[#232c32] dark:bg-[#161c20] dark:text-slate-400 dark:hover:border-[#232c32] dark:hover:text-white'
 
   return (
     <>
@@ -39,7 +39,7 @@ export default function InfoApp({
         onClick={() => setAberto(true)}
         className={caixa}
       >
-        <CircleHelp className="size-5" strokeWidth={1.8} aria-hidden="true" />
+        <CircleHelp className="size-4" strokeWidth={1.8} aria-hidden="true" />
       </button>
 
       <ModalInfo

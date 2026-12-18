@@ -20,7 +20,8 @@ interface TelaPessoasProps {
 
 /**
  * Tela de Voluntários: ficha única por departamento. As designações AVI ficam
- * no cadastro do setor AVI e são editadas aqui pelo administrador.
+ * guardadas no cadastro do setor AVI (hoje indisponível na interface) e são
+ * mantidas em dia aqui pelo administrador.
  */
 export default function TelaPessoas({
   usuario,
@@ -36,7 +37,6 @@ export default function TelaPessoas({
 }: TelaPessoasProps) {
   const ehAdmin = usuario.papel === 'ADMIN'
   const [avi, setAvi] = useState<DadosAvi | null>(null)
-  const [carregando, setCarregando] = useState(ehAdmin)
   const [carregado, setCarregado] = useState(!ehAdmin)
 
   useEffect(() => {
@@ -52,7 +52,6 @@ export default function TelaPessoas({
       .finally(() => {
         if (!vivo) return
         setCarregado(true)
-        setCarregando(false)
       })
     return () => {
       vivo = false
@@ -119,15 +118,6 @@ export default function TelaPessoas({
         aoDefinirAptidoes={ehAdmin ? definirAptidoes : undefined}
         aoConfigurar={aoConfigurar}
       />
-
-      {carregando ? (
-        <p
-          role="status"
-          className="rounded-xl bg-canvas px-3 py-2 text-center text-[13px] text-muted dark:border dark:border-white/[0.04] dark:bg-[#14191d] dark:text-gray-400"
-        >
-          Carregando as designações do AVI…
-        </p>
-      ) : null}
     </div>
   )
 }

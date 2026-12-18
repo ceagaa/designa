@@ -176,20 +176,17 @@ export function Kicker({ className = '', children }: { className?: string; child
 
 /**
  * Item de menu em cartão (referência "Ajustes"): ladrilho de ícone teal,
- * rótulo 15px e seta à direita. `indicador` acende um ponto âmbar (ex.:
- * novas notificações).
+ * rótulo 15px e seta à direita.
  */
 export function LinhaNav({
   Icone,
   rotulo,
   onClick,
-  indicador = false,
   destaque = false,
 }: {
   Icone: LucideIcon
   rotulo: string
   onClick: () => void
-  indicador?: boolean
   /** Referência "Departamentos": card p-4 e ladrilho 44px com borda teal. */
   destaque?: boolean
 }) {
@@ -216,12 +213,6 @@ export function LinhaNav({
             {rotulo}
           </span>
         </span>
-        {indicador ? (
-          <span
-            className="size-2 shrink-0 rounded-full bg-amber dark:bg-[#D48806]"
-            aria-hidden="true"
-          />
-        ) : null}
         <ChevronRight
           className="size-5 shrink-0 text-faint dark:text-gray-500"
           strokeWidth={2}

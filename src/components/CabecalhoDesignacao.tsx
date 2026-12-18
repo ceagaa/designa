@@ -80,7 +80,10 @@ export function MenuAcoesDesignacao({
     <div
       className={
         flutuante
-          ? `fixed right-5 z-30 ${fundo}`
+          // `mb-0!`: dentro de um wrapper `space-y-*` (margin-block-end do
+          // Tailwind v4, especificidade 0,2,0) a margem deslocaria o fixo
+          // para cima — important vence a regra do espaço.
+          ? `fixed right-5 z-30 mb-0! ${fundo}`
           : 'relative flex shrink-0 items-center gap-1.5'
       }
     >
@@ -217,7 +220,7 @@ export function CabecalhoDesignacao({
  */
 export function BarraFixa({ children }: { children: ReactNode }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-30 px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-30 mb-0! px-4">
       <div className="pointer-events-auto mx-auto flex w-full max-w-[640px] gap-2">
         {children}
       </div>

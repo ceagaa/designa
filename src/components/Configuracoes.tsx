@@ -116,7 +116,6 @@ export function TelaAjustes({
         <LinhaNav
           Icone={Bell}
           rotulo="Notificações"
-          indicador
           onClick={() => aoIrPara('ajustesNotificacoes')}
         />
         <LinhaNav
@@ -200,11 +199,11 @@ function FormCongregacao({
   }
 
   return (
-    <div className="space-y-5 px-4 pb-8 pt-2 dark:px-5 dark:pb-8">
+    <div className="space-y-5 px-4 pb-8 pt-5 dark:px-5 dark:pb-8">
       <div>
         <Rotulo
           htmlFor="cfg-cong"
-          className="dark:mb-2 dark:text-[13px] dark:normal-case dark:tracking-normal dark:text-gray-200"
+          className="dark:mb-2 dark:text-[13px] dark:normal-case! dark:tracking-normal! dark:text-gray-200!"
         >
           Nome da congregação
         </Rotulo>
@@ -222,7 +221,7 @@ function FormCongregacao({
       <div>
         <Rotulo
           htmlFor="cfg-numero"
-          className="dark:mb-2 dark:text-[13px] dark:normal-case dark:tracking-normal dark:text-gray-200"
+          className="dark:mb-2 dark:text-[13px] dark:normal-case! dark:tracking-normal! dark:text-gray-200!"
         >
           Número da congregação (opcional)
         </Rotulo>
@@ -261,8 +260,9 @@ export function TelaDepartamentos({
   usuario: Usuario
   aoIrParaSetor: (setor: SetorId) => void
 }) {
-  const setores: SetorId[] =
+  const setores: SetorId[] = (
     usuario.papel === 'ADMIN' ? [...SETORES] : usuario.setor ? [usuario.setor] : []
+  ).filter((setor) => setor !== 'AUDIO_VIDEO')
 
   return (
     <div className="space-y-4">
@@ -458,7 +458,7 @@ export function TelaConta({
               </p>
             </div>
             <ul className="divide-y divide-line dark:divide-white/5">
-              {SETORES.map((setor) => (
+              {SETORES.filter((setor) => setor !== 'AUDIO_VIDEO').map((setor) => (
                 <li
                   key={setor}
                   className="flex items-center justify-between gap-4 px-1 py-3.5 dark:gap-3 dark:px-0 dark:py-4"
@@ -473,7 +473,7 @@ export function TelaConta({
                   </div>
                   <Botao
                     variante="secundario"
-                    className="shrink-0 border-amber/40 bg-transparent! text-amber! hover:border-amber dark:border-[#D48806]/40 dark:bg-[#D48806]/15! dark:text-[#D48806]! dark:hover:bg-[#D48806]/25!"
+                    className="shrink-0 border-amber/40 bg-transparent! text-amber! hover:border-amber dark:border-[#D48806]/40! dark:bg-[#D48806]/15! dark:px-3.5 dark:text-xs dark:text-[#D48806]! dark:hover:border-[#D48806]/40! dark:hover:bg-[#D48806]/25!"
                     disabled={conviteOcupado !== null}
                     onClick={() => aoGerarConvite(setor)}
                   >
@@ -628,7 +628,7 @@ export function TelaConta({
                       >
                         {membro.papel === 'ADMIN'
                           ? 'Administrador'
-                          : membro.setor
+                          : membro.setor && membro.setor !== 'AUDIO_VIDEO'
                             ? ROTULO_SETOR[membro.setor]
                             : 'Ajudante'}
                       </span>
@@ -763,21 +763,21 @@ export function TelaNotificacoes({
 
       <Botao
         variante="primario"
-        className="w-full dark:py-3.5 dark:font-semibold"
+        className="w-full dark:gap-2.5 dark:py-3.5 dark:font-semibold dark:shadow-md"
         disabled={!push?.suporta || push?.inscrito === true || pushOcupado}
         onClick={aoAtivarPush}
       >
-        <Bell className="size-4" aria-hidden="true" />
+        <Bell className="size-4 dark:size-5" aria-hidden="true" />
         {push?.inscrito ? 'Notificações ativadas' : 'Ativar notificações'}
       </Botao>
 
       <Botao
         variante="secundario"
-        className="w-full dark:py-3.5 dark:font-semibold"
+        className="w-full dark:gap-2.5 dark:py-3.5 dark:font-semibold"
         disabled={pushOcupado || testeOcupado}
         onClick={aoEnviarTeste}
       >
-        <Send className="size-4" aria-hidden="true" />
+        <Send className="size-4 dark:size-5" aria-hidden="true" />
         {testeOcupado ? 'Enviando teste…' : 'Enviar teste'}
       </Botao>
 

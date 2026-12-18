@@ -144,11 +144,7 @@ export default function ModalInfo({
                 >
                   <span className="flex min-w-0 items-center gap-3.5">
                     <Icone
-                      className={`size-5 shrink-0 transition-colors dark:group-hover:text-[#0d5c68] ${
-                        id === 'versao'
-                          ? 'text-amber dark:text-[#D48806]'
-                          : 'text-teal dark:text-[#498896]'
-                      }`}
+                      className="size-5 shrink-0 text-teal transition-colors dark:text-[#498896] dark:group-hover:text-[#0d5c68]"
                       strokeWidth={1.9}
                       aria-hidden="true"
                     />

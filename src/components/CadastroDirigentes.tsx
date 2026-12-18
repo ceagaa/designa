@@ -11,16 +11,13 @@ import type {
 import { useId, useMemo, useState } from 'react'
 import {
   BookOpen,
-  Check,
   ChevronLeft,
   CircleAlert,
   MapPin,
   Trash,
   UserPlus,
-  Volume2,
 } from 'lucide-react'
 import {
-  FUNCOES_AVI,
   REGRAS_PADRAO,
   departamentosDe,
   regrasDoDepartamento,
@@ -59,12 +56,6 @@ const DEPARTAMENTOS: ReadonlyArray<{
     Icone: MapPin,
   },
   {
-    id: 'AUDIO_VIDEO',
-    rotulo: 'AVI',
-    descricao: 'Áudio, Vídeo & Indicadores nas reuniões.',
-    Icone: Volume2,
-  },
-  {
     id: 'TPL',
     rotulo: 'TPL',
     descricao: 'Testemunho Público Local com o carrinho.',
@@ -97,24 +88,14 @@ const FREQUENCIAS_MENSAL: ReadonlyArray<{ valor: 1 | 2 | 3; rotulo: string }> = 
   { valor: 3, rotulo: 'Até 3x' },
 ]
 
-const REUNIOES_AVI: ReadonlyArray<{ valor: ReuniaoAvi; rotulo: string }> = [
-  { valor: 'semana', rotulo: 'Semana' },
-  { valor: 'fds', rotulo: 'Final de semana' },
-  { valor: 'ambos', rotulo: 'Os dois' },
-]
-
 /**
- * Departamentos da ficha. Fichas antigas (sem `departamentos`) caem no AVI
- * quando já tinham aptidão; as demais continuam no Campo.
+ * Departamentos da ficha. AVI está indisponível: registros antigos dele
+ * (por `departamento` ou por aptidão) são tratados como Campo até o
+ * departamento voltar a ficar disponível.
  */
-function departamentosDaFicha(
-  d: Dirigente,
-  aptidoes: Record<string, AptidaoId[]> | null,
-): SetorId[] {
-  const lista = departamentosDe(d)
-  if (lista.length) return ordenarDepartamentos(lista)
-  if (aptidoes?.[d.id]?.length) return ['AUDIO_VIDEO']
-  return ['CAMPO']
+function departamentosDaFicha(d: Dirigente): SetorId[] {
+  const lista = departamentosDe(d).filter((id) => id !== 'AUDIO_VIDEO')
+  return lista.length ? ordenarDepartamentos(lista) : ['CAMPO']
 }
 
 function formularioVazio(frequenciaPadrao?: string): FormDirigente {
@@ -365,6 +346,8 @@ export default function CadastroDirigentes({
   const [opcoesAbertas, setOpcoesAbertas] = useState(false)
   /** Departamentos marcados no modal de opções (novo ou ao trocar). */
   const [depsEscolhidas, setDepsEscolhidas] = useState<SetorId[]>([])
+  /** Nome digitado no modal de opções (cadastro novo). */
+  const [nomeNovo, setNomeNovo] = useState('')
   const [erro, setErro] = useState('')
   const [excluindo, setExcluindo] = useState<Dirigente | null>(null)
   const [aptidoesForm, setAptidoesForm] = useState<AptidaoId[]>([])
@@ -385,7 +368,7 @@ export default function CadastroDirigentes({
   }, [efetivas])
 
   const temCampo = dirigentes.some((d) =>
-    departamentosDaFicha(d, aptidoes).includes('CAMPO'),
+    departamentosDaFicha(d).includes('CAMPO'),
   )
   /** Departamentos escolhidos no modal de opções (ou os atuais, ao editar). */
   const departamentosAtuais = DEPARTAMENTOS.filter((dep) =>
@@ -393,18 +376,18 @@ export default function CadastroDirigentes({
   )
   const IconeDepartamento = departamentosAtuais[0]?.Icone ?? MapPin
   const regrasCampo = form?.regrasDepartamento?.CAMPO ?? REGRAS_PADRAO.CAMPO
-  const regrasAvi = form?.regrasDepartamento?.AUDIO_VIDEO ?? REGRAS_PADRAO.AUDIO_VIDEO
 
   function abrir(novo: Dirigente | null = null) {
     setErro('')
     if (!novo) {
-      // O modal de opções escolhe os departamentos antes de montar a ficha.
+      // O modal de opções pede o nome e escolhe os departamentos antes da ficha.
       setAptidoesForm([])
       setDepsEscolhidas([])
+      setNomeNovo('')
       setOpcoesAbertas(true)
       return
     }
-    const departamentos = departamentosDaFicha(novo, aptidoes)
+    const departamentos = departamentosDaFicha(novo)
     setForm({
       ...novo,
       departamentos,
@@ -454,14 +437,15 @@ export default function CadastroDirigentes({
     )
   }
 
-  /** Fecha o modal de opções e segue para a ficha com os departamentos escolhidos. */
+  /** Fecha o modal de opções e segue para a ficha com nome + departamentos. */
   function continuarOpcoes() {
-    if (!depsEscolhidas.length) return
+    const nome = nomeNovo.trim()
+    if (!depsEscolhidas.length || (!form && !nome)) return
     setOpcoesAbertas(false)
     setForm((f) =>
       f
         ? { ...f, departamentos: depsEscolhidas }
-        : { ...formularioVazio(frequenciaPadrao), departamentos: depsEscolhidas },
+        : { ...formularioVazio(frequenciaPadrao), nome, departamentos: depsEscolhidas },
     )
   }
 
@@ -476,14 +460,6 @@ export default function CadastroDirigentes({
         [campo]: [...lista].sort((a, b) => String(a).localeCompare(String(b))),
       }
     })
-  }
-
-  function alternarAptidaoForm(aptidao: AptidaoId) {
-    setAptidoesForm((atual) =>
-      atual.includes(aptidao)
-        ? atual.filter((a) => a !== aptidao)
-        : [...atual, aptidao],
-    )
   }
 
   function salvar() {
@@ -570,65 +546,63 @@ export default function CadastroDirigentes({
     />
   )
 
-  /** Modal com as opções de cadastro: escolher departamentos antes da ficha. */
+  /** Modal de cadastro: nome + departamentos antes da ficha (ao editar, só depts). */
+  const editando = Boolean(form?.id)
+  const nomeOk = editando || nomeNovo.trim().length > 0
+  /** AVI está indisponível: só Campo e TPL entram no modal (novo e edição). */
+  const opcoesDepartamento = DEPARTAMENTOS.filter((dep) => dep.id !== 'AUDIO_VIDEO')
   const modalOpcoes = (
     <Modal
       aberto={opcoesAbertas}
       aoFechar={() => setOpcoesAbertas(false)}
-      titulo={form?.id ? 'Departamentos' : 'Novo voluntário'}
+      titulo={editando ? 'Departamentos' : 'Novo voluntário'}
     >
-      <section className="space-y-2 px-4 pb-8 pt-2">
-        <p className="text-sm text-muted">
-          Escolha um ou mais departamentos. As opções da ficha aparecem em seguida.
-        </p>
-        {DEPARTAMENTOS.map((dep) => {
-          const ativo = depsEscolhidas.includes(dep.id)
-          return (
-            <button
-              key={dep.id}
-              type="button"
-              aria-pressed={ativo}
-              onClick={() => alternarDepartamento(dep.id)}
-              className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left transition-all active:scale-[0.99] ${
-                ativo
-                  ? 'border-teal bg-teal-tint'
-                  : 'border-line bg-canvas hover:border-teal'
-              }`}
+      <section className="space-y-3 px-4 pb-8 pt-2">
+        {editando ? null : (
+          <div>
+            <Rotulo
+              htmlFor="novo-nome"
+              className="dark:text-xs! dark:font-medium! dark:normal-case! dark:tracking-normal! dark:text-gray-400!"
             >
-              <span
-                className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${
-                  ativo ? 'bg-superficie text-teal' : 'bg-teal-tint text-teal'
-                }`}
-                aria-hidden="true"
-              >
-                <dep.Icone className="size-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-ink">{dep.rotulo}</span>
-                <span className="block text-[13px] leading-snug text-muted">{dep.descricao}</span>
-              </span>
-              <span
-                className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                  ativo ? 'border-teal-solid bg-teal-solid text-white' : 'border-line'
-                }`}
-                aria-hidden="true"
-              >
-                {ativo ? <Check className="size-3.5" strokeWidth={3} /> : null}
-              </span>
-            </button>
-          )
-        })}
+              Nome
+            </Rotulo>
+            <Input
+              id="novo-nome"
+              className="campo-foco-claro dark:rounded-2xl dark:px-4 dark:py-3.5 dark:text-[15px]"
+              value={nomeNovo}
+              onChange={(e) => setNomeNovo(e.target.value)}
+              placeholder="Ex.: Carlos Andrade"
+              autoComplete="name"
+              autoCapitalize="words"
+              spellCheck={false}
+              enterKeyHint="next"
+            />
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          {opcoesDepartamento.map((dep) => (
+            <Chip
+              key={dep.id}
+              ativo={depsEscolhidas.includes(dep.id)}
+              onClick={() => alternarDepartamento(dep.id)}
+            >
+              {dep.rotulo}
+            </Chip>
+          ))}
+        </div>
         <Botao
           variante="primario"
           className="w-full py-3.5 text-base"
-          disabled={!depsEscolhidas.length}
+          disabled={!depsEscolhidas.length || !nomeOk}
           onClick={continuarOpcoes}
         >
           Continuar
         </Botao>
-        {!depsEscolhidas.length ? (
-          <p className="text-center text-[13px] text-muted">
-            Marque pelo menos um departamento para continuar.
+        {!nomeOk || !depsEscolhidas.length ? (
+          <p className="text-center text-[13px] text-muted" aria-live="polite">
+            {!nomeOk
+              ? 'Informe o nome do voluntário.'
+              : 'Marque pelo menos um departamento para continuar.'}
           </p>
         ) : null}
       </section>
@@ -638,7 +612,6 @@ export default function CadastroDirigentes({
   if (form) {
     const novo = !form.id
     const incluiCampo = form.departamentos.includes('CAMPO')
-    const incluiAvi = form.departamentos.includes('AUDIO_VIDEO')
     const avisoRodizio =
       incluiCampo && (!form.dias.length || !form.horarios.length)
 
@@ -696,7 +669,7 @@ export default function CadastroDirigentes({
             <div>
               <Rotulo
                 htmlFor="dir-nome"
-                className="dark:text-xs dark:font-medium dark:normal-case dark:tracking-normal dark:text-gray-400"
+                className="dark:text-xs! dark:font-medium! dark:normal-case! dark:tracking-normal! dark:text-gray-400!"
               >
                 Nome
               </Rotulo>
@@ -714,7 +687,7 @@ export default function CadastroDirigentes({
               />
             </div>
 
-            {!novo && (incluiCampo || incluiAvi) ? (
+            {!novo && incluiCampo ? (
               <p className="rounded-xl bg-canvas px-3 py-2 text-[13px] text-muted dark:rounded-none dark:border-t dark:border-[#1f262b] dark:bg-transparent dark:px-0 dark:pt-2.5 dark:text-xs dark:font-medium dark:text-gray-300">
                 <span className="font-semibold text-ink dark:text-[#D48806]">
                   {contagem[form.id ?? ''] ?? 0} designaç
@@ -815,59 +788,7 @@ export default function CadastroDirigentes({
             </section>
           ) : null}
 
-          {incluiAvi ? (
-            <section
-              data-departamento="AUDIO_VIDEO"
-              className="space-y-4 rounded-2xl border border-line bg-card p-4"
-            >
-              <CabecalhoDepartamento id="AUDIO_VIDEO" descricao="Funções e reuniões" />
-
-              <SubPainel
-                titulo="Designações AVI"
-                descricao="Marque as funções em que o voluntário pode servir."
-              >
-                {aoDefinirAptidoes ? (
-                  <div
-                    className="flex flex-wrap gap-2"
-                    role="group"
-                    aria-label="Designações AVI"
-                  >
-                    {FUNCOES_AVI.map((f) => (
-                      <Chip
-                        key={f.id}
-                        ativo={aptidoesForm.includes(f.id)}
-                        onClick={() => alternarAptidaoForm(f.id)}
-                      >
-                        {f.rotulo}
-                      </Chip>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="rounded-xl bg-teal-tint px-3 py-2 text-[13px] text-primary-700">
-                    As designações AVI são definidas pelo administrador.
-                  </p>
-                )}
-              </SubPainel>
-
-              <SubPainel titulo="Reuniões">
-                <ListaEscolha
-                  rotulo="Reuniões"
-                  legenda={false}
-                  opcoes={REUNIOES_AVI}
-                  valor={form.reunioes ?? 'ambos'}
-                  aoEscolher={(valor) => alternar('reunioes', valor as ReuniaoAvi)}
-                />
-              </SubPainel>
-
-              <RegrasDesignacao
-                setor="AUDIO_VIDEO"
-                regras={regrasAvi}
-                aoAlterar={(patch) => alterarRegras('AUDIO_VIDEO', patch)}
-              />
-            </section>
-          ) : null}
-
-          {incluiCampo || incluiAvi ? (
+          {incluiCampo ? (
             <section className="rounded-2xl border border-line bg-card p-4">
               <div className="mb-3">
                 <Kicker className="block text-muted dark:text-gray-300">Disponibilidade</Kicker>
@@ -950,7 +871,7 @@ export default function CadastroDirigentes({
 
           <div className="flex flex-col gap-3">
             {dirigentes.map((d) => {
-              const deptos = departamentosDaFicha(d, aptidoes).map(
+              const deptos = departamentosDaFicha(d).map(
                 (dep) => ROTULO_DEPARTAMENTO[dep],
               )
               const inativo = d.ativo === false

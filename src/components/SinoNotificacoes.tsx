@@ -100,9 +100,12 @@ export default function SinoNotificacoes({ notificacoes }: SinoProps) {
       >
         <Bell className="size-6" strokeWidth={1.8} aria-hidden="true" />
         {novas > 0 ? (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber px-1 text-[10px] font-bold text-amber-ink dark:bg-[#EF4444] dark:text-white dark:ring-2 dark:ring-[#0B0F12]">
-            {novas > 9 ? '9+' : novas}
-          </span>
+          // Ponto âmbar "quando houver" (referência de Ajustes/Sobre); a
+          // contagem segue no aria-label e no menu.
+          <span
+            className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-amber ring-2 ring-superficie dark:bg-[#D48806] dark:ring-[#0B0F12]"
+            aria-hidden="true"
+          />
         ) : null}
       </button>
 

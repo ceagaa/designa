@@ -88,30 +88,30 @@ export default function TelaVer({ payload }: { payload: string }) {
   }
 
   return (
-    <div className="min-h-svh bg-fundo">
-      <header className="border-b border-line bg-superficie px-4 pb-6 pt-6 text-ink">
-        <div className="mx-auto flex w-full max-w-[640px] items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+    <div className="min-h-svh bg-fundo dark:bg-[#0e1417]">
+      <header className="border-b border-line bg-superficie px-4 pb-6 pt-6 text-ink dark:border-[#232c32] dark:bg-[#0e1417] dark:px-5 dark:pb-5">
+        <div className="mx-auto flex w-full max-w-[640px] items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3.5">
             <span
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-teal-tint text-teal"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-teal-tint text-teal dark:border dark:border-[#232c32] dark:bg-[#161c20] dark:text-[#147a8a]"
               aria-hidden="true"
             >
               <MapPin className="size-5" strokeWidth={1.8} />
             </span>
             <div className="min-w-0">
-              <h1 className="text-lg font-bold leading-snug tracking-tight text-ink">
+              <h1 className="text-lg font-bold leading-snug tracking-tight text-ink dark:text-[16px] dark:text-white">
                 {dados.t}, {dados.c}
               </h1>
-              <p className="mt-0.5 text-xs font-semibold text-muted">
+              <p className="mt-0.5 text-xs font-semibold text-muted dark:font-medium dark:text-slate-400">
                 {MESES[dados.m]} de {dados.a}
               </p>
             </div>
           </div>
-          <InfoApp variante="cabecalho" />
+          <InfoApp variante="publico" />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pt-6 pb-16">
+      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pt-6 pb-16 dark:bg-[#0e1417] dark:px-5 dark:pt-5 dark:pb-10">
         {destaque ? (
           <CardHeroCampo
             rotulo={rotuloDestaque}
@@ -125,17 +125,19 @@ export default function TelaVer({ payload }: { payload: string }) {
             rodape={<AvisoTerritorios />}
           />
         ) : (
-          <section className="rounded-2xl border border-dashed border-line bg-card px-6 py-9 text-center">
+          <section className="rounded-2xl border border-dashed border-line bg-card px-6 py-9 text-center dark:border-[#232c32] dark:bg-[#161c20]">
             <p className="text-sm text-muted">Nenhuma programação neste link.</p>
           </section>
         )}
 
         {linhas.length ? (
-          <section className="mt-5 space-y-3">
-            <div className="flex items-end justify-between gap-2 px-1">
-              <h2 className="text-lg font-semibold text-ink">Próximos dias</h2>
+          <section className="mt-5 space-y-3 dark:mt-7 dark:space-y-3.5">
+            <div className="flex items-end justify-between gap-2 px-1 dark:items-baseline dark:px-0">
+              <h2 className="text-lg font-semibold text-ink dark:text-[17px] dark:font-bold dark:text-white dark:tracking-tight">
+                Próximos dias
+              </h2>
               {futuras.length ? (
-                <p className="text-[13px] text-muted">
+                <p className="text-[13px] text-muted dark:text-xs dark:font-medium dark:text-slate-400">
                   {futuras.length} próxima{futuras.length === 1 ? '' : 's'} saída
                   {futuras.length === 1 ? '' : 's'}
                 </p>
@@ -143,7 +145,7 @@ export default function TelaVer({ payload }: { payload: string }) {
             </div>
 
             {restantes.length ? (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 dark:gap-3">
                 {restantes.map((linha) => (
                   <LinhaCampo
                     key={linha.key}
@@ -161,7 +163,7 @@ export default function TelaVer({ payload }: { payload: string }) {
                 ))}
               </div>
             ) : (
-              <p className="rounded-xl bg-card px-4 py-5 text-center text-sm text-muted">
+              <p className="rounded-xl bg-card px-4 py-5 text-center text-sm text-muted dark:border dark:border-[#232c32] dark:bg-[#161c20]">
                 Não há mais saídas de campo a partir de hoje.
               </p>
             )}
@@ -169,7 +171,7 @@ export default function TelaVer({ payload }: { payload: string }) {
         ) : null}
       </main>
 
-      <footer className="mx-auto w-full max-w-[640px] px-4 pb-10 text-center text-xs font-semibold text-muted">
+      <footer className="mx-auto w-full max-w-[640px] px-4 pb-10 text-center text-xs font-semibold text-muted dark:text-slate-400">
         Atualizado automaticamente · Designa
       </footer>
     </div>

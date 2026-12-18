@@ -766,6 +766,22 @@ export default function App() {
 
   const ehHomeDesignacoes = !tabelaAberta && tela === 'designacoes'
 
+  /**
+   * Respiro interno por tela, alinhado ao `<main>` de cada print de referência
+   * (as telas sem print mantêm o padrão `px-4 pt-6`). Estrutura/espacamento é
+   * decisão global: vale no tema claro e no escuro.
+   */
+  const PADDING_POR_TELA: Partial<Record<Tela, string>> = {
+    ajustes: 'px-4 pt-4 pb-28',
+    ajustesDepartamentos: 'px-4 pt-4 pb-28',
+    ajustesConta: 'px-4 pt-4 pb-28',
+    ajustesNotificacoes: 'px-4 pt-4 pb-28',
+    perfil: 'px-5 pt-0 pb-24',
+    campo: 'px-4 pt-4 pb-40',
+    tpl: 'px-4 pt-4 pb-40',
+    pessoas: 'px-4 pt-3 pb-36',
+  }
+
   return (
     <div className="min-h-svh dark:bg-[#0B0F12]">
       {splash && !ehRotaPublica ? <Splash saindo={splash === 'saindo'} /> : null}
@@ -810,11 +826,14 @@ export default function App() {
           tabelaAberta
             ? 'max-w-6xl px-4 pb-10 pt-6'
             : `max-w-[640px] ${
-                ['campo', 'montagem', 'pessoas', 'avi', 'tpl', 'locais'].includes(tela)
-                  ? // Telas com barra fixa acima da Bottom Nav precisam de respiro.
-                    'pb-40'
-                  : 'pb-28'
-              } ${ehHomeDesignacoes ? 'px-5 pt-4 dark:bg-[#0B0F12]' : 'px-4 pt-6'}`
+                PADDING_POR_TELA[tela] ??
+                `${
+                  ['campo', 'montagem', 'pessoas', 'avi', 'tpl', 'locais'].includes(tela)
+                    ? // Telas com barra fixa acima da Bottom Nav precisam de respiro.
+                      'pb-40'
+                    : 'pb-28'
+                } ${ehHomeDesignacoes ? 'px-5 pt-4 dark:bg-[#0B0F12]' : 'px-4 pt-6'}`
+              }`
         }`}
       >
         <h2 className="sr-only">{tabelaAberta ? 'Tabela completa' : tituloHeader}</h2>

@@ -46,7 +46,7 @@ export function AvisoTerritorios({ variante = 'publico' }: { variante?: 'publico
     <div
       className={`relative z-10 mt-2 flex items-center gap-2 rounded-xl border border-dashed px-3 py-2.5 ${
         interno
-          ? 'border-line bg-canvas text-teal dark:rounded-2xl dark:border-[#498896]/30 dark:bg-[#0b0f12] dark:text-gray-200'
+          ? 'border-line bg-canvas text-teal dark:mt-3.5 dark:rounded-2xl dark:border-[#498896]/30 dark:bg-[#0b0f12] dark:px-3.5 dark:text-gray-200'
           : 'border-white/45 bg-teal-deep text-white'
       }`}
     >
@@ -54,11 +54,11 @@ export function AvisoTerritorios({ variante = 'publico' }: { variante?: 'publico
         className={`size-4 shrink-0 ${interno ? 'dark:text-[#498896]' : ''}`}
         aria-hidden="true"
       />
-      <span className="text-sm font-semibold">Territórios</span>
+      <span className="text-sm font-semibold dark:text-xs">Territórios</span>
       <span
         className={`ml-auto rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide ${
           interno
-            ? 'bg-primary-50 text-teal dark:bg-[#0d5c68]/30 dark:text-[#498896]'
+            ? 'bg-primary-50 text-teal dark:bg-[#0d5c68]/30 dark:font-semibold dark:text-[#498896]'
             : 'bg-white text-teal-solid'
         }`}
       >
@@ -108,8 +108,14 @@ export function CardHeroCampo({
           aria-hidden="true"
         />
       ) : null}
-      <div className="relative z-10 flex items-center justify-between gap-3">
-        <Kicker className={interno ? 'text-amber dark:text-[#D48806]' : 'text-white/80'}>
+      <div className="relative z-10 flex items-center justify-between gap-3 dark:gap-2">
+        <Kicker
+          className={
+            interno
+              ? 'text-amber dark:whitespace-nowrap dark:text-[#D48806]'
+              : 'text-white/80'
+          }
+        >
           {rotulo}
         </Kicker>
         <span className="flex shrink-0 items-center gap-2">
@@ -126,10 +132,10 @@ export function CardHeroCampo({
           ) : null}
           {ehHoje ? (
             <span
-              className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide ${
+              className={`flex items-center gap-1.5 rounded-full py-0.5 text-xs font-bold tracking-wide ${
                 interno
-                  ? 'bg-amber-bg text-amber dark:bg-[#D48806] dark:text-[#0b0f12]'
-                  : 'bg-white text-primary-800 dark:bg-[#D48806] dark:py-1 dark:text-white'
+                  ? 'bg-amber-bg px-2 text-amber dark:bg-[#D48806] dark:text-[#0b0f12]'
+                  : 'bg-white px-2.5 text-primary-800 dark:bg-[#D48806] dark:py-1 dark:text-white'
               }`}
             >
               <span
@@ -144,7 +150,7 @@ export function CardHeroCampo({
           <span
             className={`rounded-full px-3 py-0.5 text-xs font-bold tracking-wide ${
               interno
-                ? 'bg-amber-bg text-amber dark:border dark:border-[#D48806]/40 dark:bg-[#D48806]/15 dark:text-[#D48806]'
+                ? 'bg-amber-bg text-amber dark:border dark:border-[#D48806]/40 dark:bg-[#D48806]/15 dark:px-2.5 dark:py-1 dark:font-semibold dark:text-[#D48806]'
                 : 'bg-teal-deep text-white dark:border dark:border-white/10 dark:bg-black/25 dark:px-2.5 dark:py-1 dark:text-[11px] dark:font-semibold dark:text-white'
             }`}
           >
@@ -152,7 +158,7 @@ export function CardHeroCampo({
           </span>
         </span>
       </div>
-      <div className="relative z-10 mt-3 dark:mt-4">
+      <div className={`relative z-10 mt-3 ${interno ? '' : 'dark:mt-4'}`}>
         <p
           className={`text-[30px] font-extrabold leading-tight sm:text-4xl ${
             interno ? 'text-ink dark:text-white' : 'dark:text-[32px] dark:leading-[1.1] dark:tracking-tight'
@@ -164,7 +170,7 @@ export function CardHeroCampo({
           <p
             className={`mt-0.5 text-sm ${
               interno
-                ? 'text-muted dark:text-gray-400'
+                ? 'text-muted dark:mt-1.5 dark:text-gray-400'
                 : 'text-white/75 dark:mt-2.5 dark:font-medium dark:text-white/80'
             }`}
           >
@@ -179,7 +185,7 @@ export function CardHeroCampo({
           </p>
         ) : null}
       </div>
-      <div className="relative z-10 mt-4 grid grid-cols-2 gap-2">
+      <div className="relative z-10 mt-4 grid grid-cols-2 gap-2 dark:mt-5 dark:gap-2.5">
         <span
           className={`flex min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 ${
             interno
@@ -190,7 +196,9 @@ export function CardHeroCampo({
           <MapPin className="size-4 shrink-0" aria-hidden="true" />
           <span
             className={`truncate ${
-              interno ? 'text-sm text-ink dark:text-xs dark:text-gray-200' : 'text-sm dark:text-[13px] dark:font-semibold dark:text-white'
+              interno
+                ? 'text-sm text-ink dark:text-xs dark:font-medium dark:text-gray-200'
+                : 'text-sm dark:text-[13px] dark:font-semibold dark:text-white'
             }`}
           >
             {local}
