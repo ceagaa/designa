@@ -10,9 +10,6 @@ interface TelaPessoasProps {
   dirigentes: Dirigente[]
   campos: Campo[]
   frequenciaPadrao: string
-  ano: number
-  mes: number
-  efetivas: Record<string, string>
   aoAlterar: (lista: Dirigente[]) => void
   aoConfigurar: () => void
   aoAvisar: (texto: string, tipo?: TipoToast) => void
@@ -28,9 +25,6 @@ export default function TelaPessoas({
   dirigentes,
   campos,
   frequenciaPadrao,
-  ano,
-  mes,
-  efetivas,
   aoAlterar,
   aoConfigurar,
   aoAvisar,
@@ -110,9 +104,6 @@ export default function TelaPessoas({
         dirigentes={dirigentes}
         campos={campos}
         frequenciaPadrao={frequenciaPadrao}
-        ano={ano}
-        mes={mes}
-        efetivas={efetivas}
         aoAlterar={aoAlterarVoluntarios}
         aptidoes={aptidoesPorId}
         aoDefinirAptidoes={ehAdmin ? definirAptidoes : undefined}

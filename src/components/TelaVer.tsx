@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
-import { Link as LinkIcon, MapPin } from 'lucide-react'
+import { Link as LinkIcon } from 'lucide-react'
 import { decodificar } from '../lib/compartilhamento'
 import { ddMm, isoDeHoje } from '../lib/datas'
 import { ehFeriado, ehUltimoDomingo, rotuloEspecial } from '../lib/feriados'
 import { MESES, nomeDiaCurto } from '../lib/constants'
-import { AvisoTerritorios, CardHeroCampo, LinhaCampo } from './CardsDesignacao'
+import { CardHeroCampo, LinhaCampo } from './CardsDesignacao'
 import InfoApp from './InfoApp'
 
 /** Data de hoje resolvida uma vez (evita Date instável no render). */
@@ -88,30 +88,23 @@ export default function TelaVer({ payload }: { payload: string }) {
   }
 
   return (
-    <div className="min-h-svh bg-fundo dark:bg-[#0e1417]">
-      <header className="border-b border-line bg-superficie px-4 pb-6 pt-6 text-ink dark:border-[#232c32] dark:bg-[#0e1417] dark:px-5 dark:pb-5">
-        <div className="mx-auto flex w-full max-w-[640px] items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <span
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-teal-tint text-teal dark:border dark:border-[#232c32] dark:bg-[#161c20] dark:text-[#147a8a]"
-              aria-hidden="true"
-            >
-              <MapPin className="size-5" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-lg font-bold leading-snug tracking-tight text-ink dark:text-[16px] dark:text-white">
-                {dados.t}, {dados.c}
-              </h1>
-              <p className="mt-0.5 text-xs font-semibold text-muted dark:font-medium dark:text-slate-400">
-                {MESES[dados.m]} de {dados.a}
-              </p>
-            </div>
+    <div className="min-h-svh bg-fundo dark:bg-[#0B0F12]">
+      {/* Cabeçalho no estilo do app: título + mês, sem teal e sem congregação. */}
+      <header className="sticky top-0 z-30 border-b border-line bg-superficie text-ink dark:border-white/[0.04] dark:bg-[#0B0F12]/95 dark:backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-[640px] items-start justify-between gap-3 px-5 pb-4 pt-5">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold leading-snug tracking-tight text-ink dark:text-white">
+              {dados.t}
+            </h1>
+            <p className="mt-0.5 text-xs font-semibold text-muted dark:font-medium dark:text-slate-400">
+              {MESES[dados.m]} de {dados.a}
+            </p>
           </div>
           <InfoApp variante="publico" />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pt-6 pb-16 dark:bg-[#0e1417] dark:px-5 dark:pt-5 dark:pb-10">
+      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pt-6 pb-16 dark:bg-[#0B0F12] dark:px-5 dark:pt-5 dark:pb-10">
         {destaque ? (
           <CardHeroCampo
             rotulo={rotuloDestaque}
@@ -122,7 +115,7 @@ export default function TelaVer({ payload }: { payload: string }) {
             local={destaque.local}
             horario={destaque.horario}
             ehHoje={destaque.iso === HOJE_ISO}
-            rodape={<AvisoTerritorios />}
+            variante="interno"
           />
         ) : (
           <section className="rounded-2xl border border-dashed border-line bg-card px-6 py-9 text-center dark:border-[#232c32] dark:bg-[#161c20]">
@@ -159,6 +152,7 @@ export default function TelaVer({ payload }: { payload: string }) {
                       ajudante: linha.ajudante || null,
                       especial: rotuloDe(linha.iso),
                     }}
+                    variante="interno"
                   />
                 ))}
               </div>

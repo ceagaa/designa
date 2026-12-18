@@ -7,11 +7,9 @@ import {
   Building2,
   Check,
   Copy,
-  Info,
   Link2,
   Loader2,
   MapPin,
-  Palette,
   Radio,
   Send,
   ShieldCheck,
@@ -32,10 +30,7 @@ import {
 import type { EstadoNotificacoes, ResultadoAtivacao, ResultadoTestePush } from '../lib/push'
 import { ativarNotificacoes, enviarTestePush, estadoNotificacoes } from '../lib/push'
 import type { TipoToast } from './Toast'
-import type { Tema } from '../lib/tema'
-import { temaSalvo } from '../lib/tema'
 import { Botao, Input, Kicker, LinhaNav, Modal, PopConfirm, Rotulo } from './ui'
-import ModalInfo, { EscolherTema } from './ModalInfo'
 import { iniciais } from '../lib/utilitarios'
 
 const DESCRICAO_SETOR: Record<SetorId, string> = {
@@ -75,7 +70,7 @@ function textoTeste(resultado: ResultadoTestePush): string {
   return `${partes.join(' • ')}.`
 }
 
-/** Raiz de Ajustes: lista com separadores (Congregação, Departamentos, Conta, Notificações, Sobre o app). */
+/** Raiz de Ajustes: lista com separadores (Congregação, Departamentos, Conta, Notificações). */
 export function TelaAjustes({
   usuario,
   config,
@@ -91,10 +86,7 @@ export function TelaAjustes({
   aoSalvarCongregacao: (nome: string, numero: string) => Promise<void>
   aoAvisar?: (texto: string, tipo?: TipoToast) => void
 }) {
-  const [sobreAberto, setSobreAberto] = useState(false)
-  const [aparenciaAberta, setAparenciaAberta] = useState(false)
   const [congregacaoAberta, setCongregacaoAberta] = useState(false)
-  const [tema, setTema] = useState<Tema>(() => temaSalvo())
   const ehAdmin = usuario.papel === 'ADMIN'
 
   return (
@@ -118,23 +110,10 @@ export function TelaAjustes({
           rotulo="Notificações"
           onClick={() => aoIrPara('ajustesNotificacoes')}
         />
-        <LinhaNav
-          Icone={Palette}
-          rotulo="Aparência"
-          onClick={() => setAparenciaAberta(true)}
-        />
-        <LinhaNav Icone={Info} rotulo="Sobre o app" onClick={() => setSobreAberto(true)} />
       </ul>
 
-      <ModalInfo
-        aberto={sobreAberto}
-        aoFechar={() => setSobreAberto(false)}
-        tema={tema}
-        aoMudarTema={setTema}
-        semAparencia
-      />
-
-      {/* Congregação também mora em modal, igual a Aparência e Sobre o app. */}
+      {/* A Congregação mora em modal; Aparência e Sobre o app saíram daqui
+          para o menu da conta (avatar na barra inferior). */}
       <Modal
         aberto={congregacaoAberta}
         aoFechar={() => setCongregacaoAberta(false)}
@@ -149,16 +128,6 @@ export function TelaAjustes({
           }}
           aoAvisar={aoAvisar}
         />
-      </Modal>
-
-      <Modal
-        aberto={aparenciaAberta}
-        aoFechar={() => setAparenciaAberta(false)}
-        titulo="Aparência"
-      >
-        <div className="px-4 pb-8 pt-2 dark:px-5 dark:pb-9 dark:pt-3">
-          <EscolherTema tema={tema} aoMudarTema={setTema} />
-        </div>
       </Modal>
     </div>
   )

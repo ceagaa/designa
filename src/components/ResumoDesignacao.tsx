@@ -15,7 +15,7 @@ import { rotuloEspecial } from '../lib/feriados'
 import { Botao, Modal, PopConfirm } from './ui'
 import type { AcaoMenu, StatusDesignacao } from './CabecalhoDesignacao'
 import { CabecalhoDesignacao } from './CabecalhoDesignacao'
-import { AvisoTerritorios, CardHeroCampo, LinhaCampo } from './CardsDesignacao'
+import { CardHeroCampo, LinhaCampo } from './CardsDesignacao'
 import { useSwipeMes } from './useSwipeMes'
 
 /** Data de hoje resolvida uma vez (evita chamada instável de Date no render). */
@@ -178,7 +178,11 @@ export default function ResumoDesignacao({
 
   return (
     <div
-      className="swipe-mes-conteudo relative touch-pan-y space-y-6"
+      className={`swipe-mes-conteudo relative touch-pan-y space-y-6 ${
+        swipeMes.direcaoTransicao
+          ? `mes-desliza-${swipeMes.direcaoTransicao}`
+          : ''
+      }`}
       onPointerDown={swipeMes.aoIniciarGesto}
       onPointerUp={swipeMes.aoFinalizarGesto}
       onPointerCancel={swipeMes.aoCancelarGesto}
@@ -204,7 +208,6 @@ export default function ResumoDesignacao({
           local={destaque.campo.local}
           horario={destaque.campo.horario}
           ehHoje={Boolean(deHoje)}
-          rodape={<AvisoTerritorios variante="interno" />}
           variante="interno"
         />
       ) : (
@@ -339,13 +342,6 @@ export default function ResumoDesignacao({
               Gerar
             </Botao>
           )}
-          <Botao
-            variante="claro"
-            className="w-full min-h-14 text-base"
-            onClick={() => setGerarAberto(false)}
-          >
-            Cancelar
-          </Botao>
         </div>
       </Modal>
 

@@ -507,7 +507,11 @@ export default function TelaAvi({
 
   return (
     <div
-      className="swipe-mes-conteudo relative touch-pan-y space-y-5"
+      className={`swipe-mes-conteudo relative touch-pan-y space-y-5 ${
+        swipeMes.direcaoTransicao
+          ? `mes-desliza-${swipeMes.direcaoTransicao}`
+          : ''
+      }`}
       onPointerDown={swipeMes.aoIniciarGesto}
       onPointerUp={swipeMes.aoFinalizarGesto}
       onPointerCancel={swipeMes.aoCancelarGesto}
@@ -590,7 +594,7 @@ export default function TelaAvi({
                             <div key={f.id}>
                               <label
                                 htmlFor={`avi-${slot}`}
-                                className="block text-[12px] font-semibold text-muted"
+                                className="block text-[12px] font-semibold text-muted dark:text-white"
                               >
                                 {f.rotulo}
                               </label>
@@ -720,13 +724,6 @@ export default function TelaAvi({
             onClick={() => executarGeracao()}
           >
             Gerar
-          </Botao>
-          <Botao
-            variante="claro"
-            className="w-full min-h-14 text-base"
-            onClick={() => setConfirmando(null)}
-          >
-            Cancelar
           </Botao>
         </div>
       </Modal>

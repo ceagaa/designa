@@ -2,7 +2,7 @@ import type { Campo, Dirigente } from '../lib/dominio'
 import { useState } from 'react'
 import { Check, MapPin, Plus, Trash } from 'lucide-react'
 import { DIAS_SEMANA, HORARIOS_PADRAO, infoDia } from '../lib/constants'
-import { Botao, Input, Modal, PopConfirm, Rotulo, Select, SelectHora, Vazio } from './ui'
+import { Botao, Input, ItemArrastavel, Modal, PopConfirm, Rotulo, Select, SelectHora, Vazio } from './ui'
 import { BarraFixa } from './CabecalhoDesignacao'
 import { novoId } from '../lib/utilitarios'
 
@@ -124,20 +124,26 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
             const fixo = ativos.find((d) => d.id === c.fixo)
             const ajuda = c.semAjudante ? null : ativos.find((d) => d.id === c.ajudanteFixo)
             return (
-              <article
+              <ItemArrastavel
                 key={c.id}
-                role="button"
-                tabIndex={0}
-                aria-label={`Editar ${c.local}, ${infoDia(c.diaSemana).nome}`}
-                onClick={() => abrirCampo(c)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    abrirCampo(c)
-                  }
-                }}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-card p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+                rotulo={`${c.local}, ${infoDia(c.diaSemana).nome}`}
+                aoEditar={() => abrirCampo(c)}
+                aoExcluir={() => setExcluindo(c)}
+                className="rounded-xl"
               >
+                <article
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Editar ${c.local}, ${infoDia(c.diaSemana).nome}`}
+                  onClick={() => abrirCampo(c)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      abrirCampo(c)
+                    }
+                  }}
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-card p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+                >
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-tint text-teal">
                     <MapPin className="size-5" aria-hidden="true" />
@@ -164,7 +170,8 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
                     ) : null}
                   </div>
                 </div>
-              </article>
+                </article>
+              </ItemArrastavel>
             )
           })}
 
@@ -188,8 +195,6 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
         aberto={form !== null}
         aoFechar={fechar}
         titulo={form?.id ? 'Editar dia de campo' : 'Novo dia de campo'}
-        descricao="Define uma linha da programação."
-
       >
         {form ? (
           <div className="space-y-4 px-4 py-4">
@@ -224,7 +229,7 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
                 id="campo-local"
                 value={form.local}
                 onChange={(e) => setForm({ ...form, local: e.target.value })}
-                placeholder="Ex.: Terminal Rodoviário"
+                placeholder="Ex: Salão do Reino, Casa da irmã Maria."
                 autoCapitalize="words"
                 enterKeyHint="done"
               />
@@ -244,11 +249,11 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
                   </option>
                 ))}
               </Select>
-              <p className="mt-1.5 text-[13px] text-muted">
-                {form.fixo
-                  ? 'Com a designação fixa, este voluntário sai em todas as datas deste dia.'
-                  : 'O rodízio escolhe o voluntário a cada data.'}
-              </p>
+              {form.fixo ? (
+                <p className="mt-1.5 text-[13px] text-muted">
+                  Com a designação fixa, este voluntário sai em todas as datas deste dia.
+                </p>
+              ) : null}
             </div>
 
             <div>
@@ -273,13 +278,13 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
                   </option>
                 ))}
               </Select>
-              <p className="mt-1.5 text-[13px] text-muted">
-                {form.semAjudante
-                  ? 'Este dia não recebe ajudante: a escala sai só com o voluntário.'
-                  : form.ajudanteFixo
-                    ? 'Com a designação fixa, este voluntário ajuda em todas as datas deste dia.'
-                    : 'O rodízio escolhe um ajudante elegível a cada data.'}
-              </p>
+              {form.semAjudante || form.ajudanteFixo ? (
+                <p className="mt-1.5 text-[13px] text-muted">
+                  {form.semAjudante
+                    ? 'Este dia não recebe ajudante: a escala sai só com o voluntário.'
+                    : 'Com a designação fixa, este voluntário ajuda em todas as datas deste dia.'}
+                </p>
+              ) : null}
             </div>
 
             {erro ? (
@@ -288,18 +293,20 @@ export default function Locais({ campos, dirigentes, aoAlterarCampos }: LocaisPr
               </p>
             ) : null}
 
-            <div className="flex items-center gap-2">
-              {form.id ? (
-                <Botao variante="perigo" onClick={pedirExclusao}>
-                  <Trash className="size-4" aria-hidden="true" />
-                  Excluir
+            <Botao variante="primario" className="w-full py-3.5 text-base" onClick={salvar}>
+              <Check className="size-5" aria-hidden="true" />
+              Salvar dia de campo
+            </Botao>
+
+            {/* Ação destrutiva no fim da folha, separada do salvar. */}
+            {form.id ? (
+              <div className="border-t border-line pt-4 dark:border-[#1f262b]">
+                <Botao variante="perigo" className="w-full py-3.5 text-base" onClick={pedirExclusao}>
+                  <Trash className="size-5" aria-hidden="true" />
+                  Excluir dia de campo
                 </Botao>
-              ) : null}
-              <Botao variante="primario" className="flex-1" onClick={salvar}>
-                <Check className="size-4" aria-hidden="true" />
-                Salvar dia de campo
-              </Botao>
-            </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </Modal>

@@ -1,7 +1,7 @@
 import type { DadosTpl } from '../lib/dominio'
 import type { OcorrenciaTpl } from '../lib/tpl'
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, Loader2, RefreshCcw } from 'lucide-react'
+import { Loader2, RefreshCcw } from 'lucide-react'
 import { isoDeHoje } from '../lib/datas'
 import { infoDia } from '../lib/constants'
 import { buscar } from '../lib/api'
@@ -24,7 +24,6 @@ type Estado = 'carregando' | 'pronto' | 'vazio' | 'erro'
 export default function TelaTplPublica({ slug }: { slug: string }) {
   const [estado, setEstado] = useState<Estado>('carregando')
   const [dadosBrutos, setDadosBrutos] = useState<unknown>(null)
-  const [congregacao, setCongregacao] = useState('')
   const [tentativa, setTentativa] = useState(0)
   const [agora, setAgora] = useState(() => new Date())
 
@@ -45,13 +44,11 @@ export default function TelaTplPublica({ slug }: { slug: string }) {
           return
         }
         const corpo = (await resposta.json()) as {
-          congregacao?: { nome?: string }
           dados?: unknown
         }
         const brutos = corpo.dados ?? null
         const normalizado = normalizarDadosTpl(brutos)
         setDadosBrutos(brutos)
-        setCongregacao(corpo.congregacao?.nome ?? '')
         setEstado(normalizado.periodos.length ? 'pronto' : 'vazio')
       })
       .catch(() => {
@@ -94,21 +91,15 @@ export default function TelaTplPublica({ slug }: { slug: string }) {
   const itemDestaque = destaque ? itemDe(destaque) : null
 
   return (
-    <div className="min-h-svh bg-fundo dark:bg-[#0e1417]">
-      <header className="border-b border-line bg-superficie px-5 pb-4 pt-5 text-ink dark:border-[#232b30] dark:bg-[#0e1417]">
-        <div className="mx-auto flex w-full max-w-[640px] items-center gap-3.5">
-          <span
-            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-teal/30 bg-teal-tint text-teal dark:border-[#0d5c68]/30 dark:bg-[#0d5c68]/15 dark:text-[#2dd4bf]"
-            aria-hidden="true"
-          >
-            <BookOpen className="size-5" strokeWidth={2} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-[17px] font-bold leading-snug tracking-tight text-ink dark:text-white">
+    <div className="min-h-svh bg-fundo dark:bg-[#0B0F12]">
+      {/* Cabeçalho no estilo do app: título + subtítulo, sem teal e sem congregação. */}
+      <header className="sticky top-0 z-30 border-b border-line bg-superficie text-ink dark:border-white/[0.04] dark:bg-[#0B0F12]/95 dark:backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-[640px] items-start justify-between gap-3 px-5 pb-4 pt-5">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold leading-snug tracking-tight text-ink dark:text-white">
               {TITULO_TPL}
-              {congregacao ? `, ${congregacao}` : ''}
             </h1>
-            <p className="mt-0.5 text-[13px] font-medium text-muted dark:text-slate-400">
+            <p className="mt-0.5 text-[13px] font-medium text-muted dark:text-xs dark:text-slate-400">
               {ehHoje ? 'Designação de hoje' : 'Próximas designações'}
             </p>
           </div>
@@ -116,7 +107,7 @@ export default function TelaTplPublica({ slug }: { slug: string }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pb-8 pt-5 space-y-6 dark:bg-[#0e1417]">
+      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pb-8 pt-5 space-y-6 dark:bg-[#0B0F12]">
         {estado === 'carregando' ? (
           <div
             className="flex items-center justify-center rounded-xl border border-line bg-card p-5"

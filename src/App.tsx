@@ -121,7 +121,7 @@ const ABA_DA_TELA: Record<Tela, AbaNav> = {
 const TITULO_ABA: Record<AbaNav, string> = {
   designacoes: 'Designações',
   pessoas: 'Voluntários',
-  ajustes: 'Ajustes',
+  ajustes: 'Configurações',
 }
 
 export default function App() {
@@ -140,8 +140,17 @@ export default function App() {
   const [rota, setRota] = useState<RotaPublica>(() => lerRotaPublica())
   const [sessao, setSessao] = useState<'verificando' | 'sem' | 'ok'>('verificando')
   const [usuario, setUsuario] = useState<Usuario | null>(null)
-  /** De onde a tela Locais foi aberta (para o voltar correto). */
-  const [voltaLocais, setVoltaLocais] = useState<Tela>('ajustes')
+  /** Pilha de telas visitadas: o "voltar" do cabeçalho retorna à anterior. */
+  const [pilha, setPilha] = useState<Tela[]>([])
+  /** Transição empilhada: 'entra' desliza a nova tela por cima da anterior. */
+  const [transicao, setTransicao] = useState<'entra' | null>(null)
+  /**
+   * "Fantasma" da tela que está saindo no voltar: cópia visual (sem efeitos)
+   * deslizada para a direita, revelando a tela anterior por baixo.
+   */
+  const [fantasma, setFantasma] = useState<{ html: string; padding: string } | null>(null)
+  const telasRef = useRef<HTMLDivElement>(null)
+  const timerTransicao = useRef<number | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const inicioSplash = useRef(0)
   const filaDeGravacao = useRef<Promise<void>>(Promise.resolve())
@@ -152,11 +161,93 @@ export default function App() {
   }, [])
 
   /** Mostra um toast (sucesso por padrão; remoção e erro nos casos da seção 9). */
+  const ehHomeDesignacoes = !tabelaAberta && tela === 'designacoes'
+
+  /**
+   * Respiro interno por tela, alinhado ao `<main>` de cada print de referência
+   * (as telas sem print mantêm o padrão `px-4 pt-6`). Estrutura/espacamento é
+   * decisão global: vale no tema claro e no escuro.
+   */
+  const PADDING_POR_TELA: Partial<Record<Tela, string>> = {
+    ajustes: 'px-4 pt-4 pb-28',
+    ajustesDepartamentos: 'px-4 pt-4 pb-28',
+    ajustesConta: 'px-4 pt-4 pb-28',
+    ajustesNotificacoes: 'px-4 pt-4 pb-28',
+    perfil: 'px-5 pt-0 pb-24',
+    campo: 'px-4 pt-4 pb-40',
+    tpl: 'px-4 pt-4 pb-40',
+    pessoas: 'px-4 pt-3 pb-36',
+  }
+
+  /** Respiro corrente; também posiciona o "fantasma" da tela que sai no voltar. */
+  const paddingTela = tabelaAberta
+    ? 'px-4 pb-10 pt-6'
+    : (PADDING_POR_TELA[tela] ??
+      `${
+        ['campo', 'montagem', 'pessoas', 'avi', 'tpl', 'locais', 'ajustesTplPontos', 'ajustesTplLocais', 'ajustesTplEscala'].includes(tela)
+          // Telas com barra fixa acima da Bottom Nav precisam de respiro.
+          ? 'pb-40'
+          : 'pb-28'
+      } ${ehHomeDesignacoes ? 'px-5 pt-4 dark:bg-[#0B0F12]' : 'px-4 pt-6'}`)
+
   function avisar(texto: string, tipo: TipoToast = 'sucesso') {
     setAviso({ texto, tipo })
   }
 
   const fecharAviso = useCallback(() => setAviso(null), [])
+
+  /** Encerra a animação de navegação (evita transform "pendurado"). */
+  function agendarFimTransicao() {
+    if (timerTransicao.current !== null) window.clearTimeout(timerTransicao.current)
+    timerTransicao.current = window.setTimeout(() => {
+      setTransicao(null)
+      setFantasma(null)
+      timerTransicao.current = null
+    }, 360)
+  }
+
+  /** Navega para uma tela nova, guardando a atual na pilha do voltar. */
+  function irPara(nova: Tela) {
+    setFantasma(null)
+    setPilha((atual) => [...atual, tela])
+    setTela(nova)
+    setTransicao('entra')
+    agendarFimTransicao()
+  }
+
+  /** Volta para a tela anterior (ou para a raiz da área logada). */
+  function voltar() {
+    // A tela atual vira um "fantasma" visual que desliza para a direita,
+    // revelando a anterior por baixo (sem reexecutar os efeitos da tela).
+    const html = telasRef.current?.innerHTML.replace(/\sid="[^"]*"/g, '') ?? null
+    if (html !== null) {
+      setFantasma({ html, padding: paddingTela })
+    }
+    if (pilha.length > 0) {
+      setTela(pilha[pilha.length - 1])
+      setPilha(pilha.slice(0, -1))
+    } else {
+      setTela('designacoes')
+    }
+    setTransicao(null)
+    agendarFimTransicao()
+  }
+
+  /** Abre uma tela raiz (login, splash, troca de aba) sem pilha. */
+  function iniciarEm(nova: Tela) {
+    setFantasma(null)
+    setPilha([])
+    setTela(nova)
+    setTransicao('entra')
+    agendarFimTransicao()
+  }
+
+  useEffect(
+    () => () => {
+      if (timerTransicao.current !== null) window.clearTimeout(timerTransicao.current)
+    },
+    [],
+  )
 
   function persistirEstado(estadoParaSalvar: Estado): Promise<void> {
     const gravacao = filaDeGravacao.current
@@ -215,7 +306,7 @@ export default function App() {
     setSessao('sem')
     setPronto(false)
     setStatus('carregando')
-    setTela('designacoes')
+    iniciarEm('designacoes')
   }
 
   async function tentarSincronizar() {
@@ -259,7 +350,7 @@ export default function App() {
         titulo: 'Nenhum voluntário do Campo cadastrado',
         detalhe: 'Cadastre os voluntários do Campo para gerar a escala',
         tom: 'alerta',
-        aoClicar: () => setTela('pessoas'),
+        aoClicar: () => irPara('pessoas'),
       })
     } else if (!campos.length) {
       lista.push({
@@ -267,7 +358,7 @@ export default function App() {
         titulo: 'Sem dias de campo',
         detalhe: 'Configure dia, horário e ponto de encontro',
         tom: 'alerta',
-        aoClicar: () => setTela('locais'),
+        aoClicar: () => irPara('locais'),
       })
     } else if (ocorrencias.length && pendentes > 0 && !pronta) {
       lista.push({
@@ -283,7 +374,7 @@ export default function App() {
         titulo: `Designação de ${nomeMes(mes)} pronta`,
         detalhe: 'Todos os dias com voluntário',
         tom: 'sucesso',
-        aoClicar: () => setTela('campo'),
+        aoClicar: () => irPara('campo'),
       })
     }
 
@@ -311,7 +402,7 @@ export default function App() {
         if (!vivo) return
         if (novoUsuario) {
           setUsuario(novoUsuario)
-          setTela(telaInicialPara(novoUsuario))
+          iniciarEm(telaInicialPara(novoUsuario))
           setSessao('ok')
         } else {
           setSessao('sem')
@@ -591,7 +682,7 @@ export default function App() {
 
   function aoEntrar(novoUsuario: Usuario) {
     setUsuario(novoUsuario)
-    setTela(telaInicialPara(novoUsuario))
+    iniciarEm(telaInicialPara(novoUsuario))
     setSessao('ok')
     setRota(null)
     window.history.replaceState(null, '', '/')
@@ -632,7 +723,7 @@ export default function App() {
                 : tela === 'perfil'
                   ? 'Meu perfil'
                   : tela === 'ajustes'
-                    ? 'Ajustes'
+                    ? 'Configurações'
                     : tela === 'ajustesDepartamentos'
                       ? 'Departamentos'
                       : tela === 'ajustesConta'
@@ -660,29 +751,57 @@ export default function App() {
                                             : 'Designações'
 
   const aoVoltarHeader =
-    tela === 'montagem'
-      ? () => setTela('campo')
-      : tela === 'campo'
-        ? () => setTela('designacoes')
-        : tela === 'avi' || tela === 'tpl'
-          ? () => (voltarAjuste.current ? voltarAjuste.current() : setTela('designacoes'))
-          : tela === 'ajustesCampoRegras' || tela === 'ajustesCampoGeracao'
-            ? () => setTela('ajustesCampo')
-            : tela === 'ajustesTplPontos' ||
-                tela === 'ajustesTplLocais' ||
-                tela === 'ajustesTplEscala'
-              ? () => setTela('ajustesTpl')
-              : tela === 'ajustesCampo' || tela === 'ajustesAvi' || tela === 'ajustesTpl'
-                ? () => setTela('ajustesDepartamentos')
-                : tela === 'ajustesDepartamentos' ||
-                    tela === 'ajustesConta' ||
-                    tela === 'ajustesNotificacoes'
-                  ? () => setTela('ajustes')
-                  : tela === 'perfil'
-                    ? () => setTela('designacoes')
-                    : tela === 'locais'
-                      ? () => setTela(voltaLocais)
-                      : undefined
+    tela === 'avi' || tela === 'tpl'
+      ? () => (voltarAjuste.current ? voltarAjuste.current() : voltar())
+      : pilha.length > 0
+        ? voltar
+        : undefined
+
+  /**
+   * Gestão de voltar pela borda esquerda (iOS): arrasto iniciado na borda e
+   * puxado para a direita retorna à tela anterior. O ref guarda a ação de
+   * voltar vigente (fechar a tabela completa ou o voltar do cabeçalho).
+   */
+  const aoVoltarGesto = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    aoVoltarGesto.current = tabelaAberta ? () => setTabelaAberta(false) : (aoVoltarHeader ?? null)
+  })
+
+  useEffect(() => {
+    let inicio: { x: number; y: number } | null = null
+
+    const aoIniciar = (evento: PointerEvent) => {
+      // Só a partir da borda esquerda e sem folha/modal aberto.
+      if (evento.clientX > 16 || document.querySelector('dialog[open]')) {
+        inicio = null
+        return
+      }
+      if (!aoVoltarGesto.current) return
+      inicio = { x: evento.clientX, y: evento.clientY }
+    }
+
+    const aoEncerrar = (evento: PointerEvent) => {
+      const comeco = inicio
+      inicio = null
+      if (!comeco || !aoVoltarGesto.current) return
+      const deltaX = evento.clientX - comeco.x
+      const deltaY = Math.abs(evento.clientY - comeco.y)
+      if (deltaX >= 70 && deltaY < 60) aoVoltarGesto.current()
+    }
+
+    const aoCancelar = () => {
+      inicio = null
+    }
+
+    window.addEventListener('pointerdown', aoIniciar, { passive: true })
+    window.addEventListener('pointerup', aoEncerrar, { passive: true })
+    window.addEventListener('pointercancel', aoCancelar, { passive: true })
+    return () => {
+      window.removeEventListener('pointerdown', aoIniciar)
+      window.removeEventListener('pointerup', aoEncerrar)
+      window.removeEventListener('pointercancel', aoCancelar)
+    }
+  }, [])
 
   /** Atualiza um trecho da configuração da escala (páginas de config do Campo). */
   const alterarConfigCampo = (patch: Partial<ConfigEscala>) =>
@@ -691,10 +810,9 @@ export default function App() {
       escalas: { ...e.escalas, _config: { ...e.escalas._config, ...patch } },
     }))
 
-  /** Abre a tela de Locais a partir de Configurações · Campo (com volta para lá). */
+  /** Abre a tela de Locais a partir de Configurações · Campo. */
   const abrirLocaisCampo = () => {
-    setVoltaLocais('ajustesCampo')
-    setTela('locais')
+    irPara('locais')
   }
 
   if (payloadVer) {
@@ -764,24 +882,6 @@ export default function App() {
     )
   }
 
-  const ehHomeDesignacoes = !tabelaAberta && tela === 'designacoes'
-
-  /**
-   * Respiro interno por tela, alinhado ao `<main>` de cada print de referência
-   * (as telas sem print mantêm o padrão `px-4 pt-6`). Estrutura/espacamento é
-   * decisão global: vale no tema claro e no escuro.
-   */
-  const PADDING_POR_TELA: Partial<Record<Tela, string>> = {
-    ajustes: 'px-4 pt-4 pb-28',
-    ajustesDepartamentos: 'px-4 pt-4 pb-28',
-    ajustesConta: 'px-4 pt-4 pb-28',
-    ajustesNotificacoes: 'px-4 pt-4 pb-28',
-    perfil: 'px-5 pt-0 pb-24',
-    campo: 'px-4 pt-4 pb-40',
-    tpl: 'px-4 pt-4 pb-40',
-    pessoas: 'px-4 pt-3 pb-36',
-  }
-
   return (
     <div className="min-h-svh dark:bg-[#0B0F12]">
       {splash && !ehRotaPublica ? <Splash saindo={splash === 'saindo'} /> : null}
@@ -812,29 +912,19 @@ export default function App() {
           // oxlint-disable-next-line react/refs
           !tabelaAberta && podeGerenciarCampo ? montarNotificacoes() : []
         }
-        nomeUsuario={usuario?.nome ?? ''}
         aoVoltar={tabelaAberta ? () => setTabelaAberta(false) : aoVoltarHeader}
-        aoAbrirPerfil={() => setTela('perfil')}
-        aoSair={aoSair}
         tituloDestaque={ehHomeDesignacoes}
+        nomeUsuario={usuario?.nome ?? ''}
+        aoAbrirPerfil={usuario ? () => irPara('perfil') : undefined}
+        aoSair={usuario ? aoSair : undefined}
       />
 
       <main
         id="conteudo"
         tabIndex={-1}
-        className={`mx-auto w-full bg-fundo ${
-          tabelaAberta
-            ? 'max-w-6xl px-4 pb-10 pt-6'
-            : `max-w-[640px] ${
-                PADDING_POR_TELA[tela] ??
-                `${
-                  ['campo', 'montagem', 'pessoas', 'avi', 'tpl', 'locais'].includes(tela)
-                    ? // Telas com barra fixa acima da Bottom Nav precisam de respiro.
-                      'pb-40'
-                    : 'pb-28'
-                } ${ehHomeDesignacoes ? 'px-5 pt-4 dark:bg-[#0B0F12]' : 'px-4 pt-6'}`
-              }`
-        }`}
+        className={`mx-auto w-full bg-fundo relative overflow-hidden ${
+          tabelaAberta ? 'max-w-6xl' : 'max-w-[640px]'
+        } ${paddingTela}`}
       >
         <h2 className="sr-only">{tabelaAberta ? 'Tabela completa' : tituloHeader}</h2>
         {/* Anúncio sr-only da troca de aba (a11y de SPA, seção 5).
@@ -862,24 +952,27 @@ export default function App() {
             aoLimparManuais={limparManuais}
             aoConfigurar={() => {
               setTabelaAberta(false)
-              setVoltaLocais('campo')
-              setTela('locais')
+              irPara('locais')
             }}
             aoCadastrar={() => {
               setTabelaAberta(false)
-              setTela('pessoas')
+              irPara('pessoas')
             }}
             cardRef={cardRef}
           />
         ) : (
-          <>
+          <div
+            ref={telasRef}
+            className={transicao === 'entra' ? 'tela-entra' : undefined}
+            onAnimationEnd={() => setTransicao(null)}
+          >
         {tela === 'designacoes' && usuario ? (
           <TelaDesignacoes
             usuario={usuario}
             estado={estado}
             ano={ano}
             mes={mes}
-            aoAbrir={setTela}
+            aoAbrir={irPara}
           />
         ) : null}
 
@@ -905,10 +998,9 @@ export default function App() {
             pdfOcupado={pdfOcupado}
             aoCompartilharLink={compartilharLink}
             aoConfigurar={() => {
-              setVoltaLocais('campo')
-              setTela('locais')
+              irPara('locais')
             }}
-            aoCadastrar={() => setTela('pessoas')}
+            aoCadastrar={() => irPara('pessoas')}
           />
         ) : null}
 
@@ -918,13 +1010,9 @@ export default function App() {
             dirigentes={dirigentes}
             campos={campos}
             frequenciaPadrao={config.frequencia_padrao}
-            ano={ano}
-            mes={mes}
-            efetivas={efetivas}
             aoAlterar={(lista) => atualizar((e) => ({ ...e, dirigentes: lista }))}
             aoConfigurar={() => {
-              setVoltaLocais('pessoas')
-              setTela('locais')
+              irPara('locais')
             }}
             aoAvisar={avisar}
           />
@@ -943,7 +1031,7 @@ export default function App() {
             usuario={usuario}
             config={config}
             congregacaoNumero={usuario.congregacao.numero}
-            aoIrPara={setTela}
+            aoIrPara={irPara}
             aoSalvarCongregacao={async (nome, numero) => {
               const atualizado = await atualizarCongregacao({ nome, numero })
               setUsuario(atualizado)
@@ -963,7 +1051,7 @@ export default function App() {
           <TelaDepartamentos
             usuario={usuario}
             aoIrParaSetor={(setor) =>
-              setTela(
+              irPara(
                 setor === 'CAMPO'
                   ? 'ajustesCampo'
                   : setor === 'AUDIO_VIDEO'
@@ -989,8 +1077,8 @@ export default function App() {
         {tela === 'ajustesCampo' ? (
           <ConfigCampos
             aoIrParaLocais={abrirLocaisCampo}
-            aoIrParaRegras={() => setTela('ajustesCampoRegras')}
-            aoIrParaGeracao={() => setTela('ajustesCampoGeracao')}
+            aoIrParaRegras={() => irPara('ajustesCampoRegras')}
+            aoIrParaGeracao={() => irPara('ajustesCampoGeracao')}
           />
         ) : null}
 
@@ -999,7 +1087,7 @@ export default function App() {
             config={config}
             campos={campos}
             aoAlterarConfig={alterarConfigCampo}
-            aoIrParaPessoas={() => setTela('pessoas')}
+            aoIrParaPessoas={() => irPara('pessoas')}
             aoIrParaLocais={abrirLocaisCampo}
           />
         ) : null}
@@ -1013,7 +1101,7 @@ export default function App() {
             modoConfiguracao={tela === 'ajustesAvi'}
             slug={usuario?.congregacao.slug}
             aoAvisar={avisar}
-            aoIrParaPessoas={() => setTela('pessoas')}
+            aoIrParaPessoas={() => irPara('pessoas')}
             aoRegistrarVoltar={aoRegistrarVoltarAjuste}
           />
         ) : null}
@@ -1028,8 +1116,8 @@ export default function App() {
             key={tela === 'tpl' ? 'tpl' : 'ajustesTpl'}
             slug={usuario.congregacao.slug}
             aoAvisar={avisar}
-            aoIrParaPessoas={() => setTela('pessoas')}
-            aoAbrirConfiguracao={() => setTela('ajustesTpl')}
+            aoIrParaPessoas={() => irPara('pessoas')}
+            aoAbrirConfiguracao={() => irPara('ajustesTpl')}
             aoRegistrarVoltar={aoRegistrarVoltarAjuste}
             modoConfiguracao={tela !== 'tpl'}
             secaoConfig={
@@ -1042,7 +1130,7 @@ export default function App() {
                     : null
             }
             aoIrParaSecaoConfig={(secao) =>
-              setTela(
+              irPara(
                 secao === 'pontos'
                   ? 'ajustesTplPontos'
                   : secao === 'locais'
@@ -1052,8 +1140,22 @@ export default function App() {
             }
           />
         ) : null}
-          </>
+          </div>
         )}
+
+        {/* Saindo do voltar: a tela anterior desliza para a direita por cima. */}
+        {fantasma !== null ? (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 z-20 overflow-hidden bg-fundo dark:bg-[#0B0F12] ${fantasma.padding}`}
+          >
+            <div
+              className="tela-sai h-full"
+              dangerouslySetInnerHTML={{ __html: fantasma.html }}
+              onAnimationEnd={() => setFantasma(null)}
+            />
+          </div>
+        ) : null}
       </main>
 
       {!tabelaAberta ? (
@@ -1061,7 +1163,8 @@ export default function App() {
           itens={abasDisponiveis}
           aba={abaNav}
           aoMudar={(id) => {
-            setTela(id)
+            // Troca de aba volta para a raiz da nova tela (limpa a pilha).
+            iniciarEm(id)
             // Troca de aba move o foco para o conteúdo e anuncia a nova tela.
             document.getElementById('conteudo')?.focus({ preventScroll: true })
             setAnuncio(`Tela ${TITULO_ABA[id]}.`)

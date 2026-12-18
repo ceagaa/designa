@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CalendarDays, Clock, Map as Mapa, MapPin } from 'lucide-react'
+import { CalendarDays, Clock, MapPin } from 'lucide-react'
 import { ddMm, isoDeHoje } from '../lib/datas'
 import { nomeDiaCurto } from '../lib/constants'
 import { Kicker } from './ui'
@@ -39,35 +39,6 @@ function Bloco({
 
 /* ------------------------------- CAMPO ------------------------------- */
 
-/** Aviso do bloco Territórios, compartilhado entre admin e página pública. */
-export function AvisoTerritorios({ variante = 'publico' }: { variante?: 'publico' | 'interno' }) {
-  const interno = variante === 'interno'
-  return (
-    <div
-      className={`relative z-10 mt-2 flex items-center gap-2 rounded-xl border border-dashed px-3 py-2.5 ${
-        interno
-          ? 'border-line bg-canvas text-teal dark:mt-3.5 dark:rounded-2xl dark:border-[#498896]/30 dark:bg-[#0b0f12] dark:px-3.5 dark:text-gray-200'
-          : 'border-white/45 bg-teal-deep text-white'
-      }`}
-    >
-      <Mapa
-        className={`size-4 shrink-0 ${interno ? 'dark:text-[#498896]' : ''}`}
-        aria-hidden="true"
-      />
-      <span className="text-sm font-semibold dark:text-xs">Territórios</span>
-      <span
-        className={`ml-auto rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide ${
-          interno
-            ? 'bg-primary-50 text-teal dark:bg-[#0d5c68]/30 dark:font-semibold dark:text-[#498896]'
-            : 'bg-white text-teal-solid'
-        }`}
-      >
-        Em breve
-      </span>
-    </div>
-  )
-}
-
 /** Card de destaque do Campo: quem dirige a próxima (ou a atual) saída. */
 export function CardHeroCampo({
   rotulo,
@@ -78,7 +49,6 @@ export function CardHeroCampo({
   local,
   horario,
   ehHoje,
-  rodape,
   variante = 'publico',
 }: {
   rotulo: string
@@ -89,8 +59,6 @@ export function CardHeroCampo({
   local: string
   horario: string
   ehHoje: boolean
-  /** Bloco extra do administrador (ex.: Territórios). */
-  rodape?: ReactNode
   variante?: 'publico' | 'interno'
 }) {
   const interno = variante === 'interno'
@@ -221,7 +189,6 @@ export function CardHeroCampo({
           </span>
         </span>
       </div>
-      {rodape}
     </section>
   )
 }

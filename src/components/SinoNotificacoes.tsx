@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, CalendarCheck2, CalendarClock, CircleAlert, CloudOff, Users } from 'lucide-react'
+import { Bell, CalendarCheck2, CalendarClock, CircleAlert, Users } from 'lucide-react'
 
 export interface Notificacao {
   id: string
@@ -159,12 +159,6 @@ export default function SinoNotificacoes({ notificacoes }: SinoProps) {
               Tudo em dia por aqui.
             </p>
           )}
-          {notificacoes.some((n) => n.tom === 'alerta') ? (
-            <p className="flex items-center gap-1.5 bg-canvas px-4 py-2 text-[12px] text-muted">
-              <CloudOff className="size-3.5" aria-hidden="true" />
-              Dados salvos no D1 e neste aparelho.
-            </p>
-          ) : null}
         </div>
       ) : null}
     </div>

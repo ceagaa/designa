@@ -11,16 +11,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Building2,
   CalendarClock,
+  ChevronRight,
   Eye,
   FileDown,
   ListPlus,
   LogOut,
   MapPin,
-  Pencil,
   PencilLine,
   Plus,
   Share2,
-  Trash2,
 } from 'lucide-react'
 import { HORARIOS_DISPARO, ORDEM_DIAS, infoDia } from '../lib/constants'
 import { isoDeHoje } from '../lib/datas'
@@ -38,7 +37,7 @@ import { ErroAuth, carregarSetorExtenso, salvarDadosSetor } from '../lib/authApi
 import type { TipoToast } from './Toast'
 import { baixarPdf } from '../lib/export'
 import TplCard from './TplCard'
-import { Botao, Chip, Input, LinhaNav, MenuKebab, Modal, PopConfirm, Rotulo, Select, SelectHora, Vazio } from './ui'
+import { Botao, Chip, Input, ItemArrastavel, LinhaNav, Modal, PopConfirm, Rotulo, Select, SelectHora, Vazio } from './ui'
 import { CardHeroTpl, LinhaTpl } from './CardsDesignacao'
 import { novoId } from '../lib/utilitarios'
 import { BarraFixa, MenuAcoesDesignacao } from './CabecalhoDesignacao'
@@ -117,15 +116,19 @@ function PaginaSecaoTpl({
           </div>
         )}
       </section>
-      <Botao
-        variante="primario"
-        className="w-full"
-        onClick={aoNovo}
-        disabled={desabilitado}
-      >
-        <Plus className="size-4" aria-hidden="true" />
-        {rotuloAdicionar}
-      </Botao>
+
+      {/* "+ Adicionar" fixo acima da Bottom Nav, igual ao da lista de voluntários. */}
+      <BarraFixa>
+        <Botao
+          variante="primario"
+          className="w-full py-3.5 text-base"
+          onClick={aoNovo}
+          disabled={desabilitado}
+        >
+          <Plus className="size-5" aria-hidden="true" />
+          {rotuloAdicionar}
+        </Botao>
+      </BarraFixa>
     </div>
   )
 }
@@ -606,7 +609,7 @@ export default function TelaTpl({
                               <div key={posicao}>
                                 <label
                                   htmlFor={`tpl-${periodo.id}-${posicao}`}
-                                  className="block text-[12px] font-semibold text-muted"
+                                  className="block text-[12px] font-semibold text-muted dark:text-white"
                                 >
                                   {posicao === 0 ? '1º participante' : '2º participante'}
                                 </label>
@@ -750,33 +753,34 @@ export default function TelaTpl({
             >
               <ul className="divide-y divide-line-soft">
                 {dados.pontos.map((p) => (
-                  <li
-                    key={p.id}
-                    className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-                  >
-                    <span className="min-w-0 truncate text-sm font-semibold text-ink">
-                      {p.nome}
-                    </span>
-                    <MenuKebab
-                      rotulo={`Opções de ${p.nome}`}
-                      itens={[
-                        {
-                          rotulo: 'Editar',
-                          icone: <Pencil className="size-4" aria-hidden="true" />,
-                          onClick: () => {
-                            setErroForm('')
-                            setForm({ tipo: 'ponto', id: p.id, nome: p.nome })
-                          },
-                        },
-                        {
-                          rotulo: 'Excluir',
-                          icone: <Trash2 className="size-4" aria-hidden="true" />,
-                          perigo: true,
-                          onClick: () =>
-                            setExcluindo({ tipo: 'ponto', id: p.id, nome: p.nome }),
-                        },
-                      ]}
-                    />
+                  <li key={p.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <ItemArrastavel
+                      rotulo={p.nome}
+                      aoEditar={() => {
+                        setErroForm('')
+                        setForm({ tipo: 'ponto', id: p.id, nome: p.nome })
+                      }}
+                      aoExcluir={() =>
+                        setExcluindo({ tipo: 'ponto', id: p.id, nome: p.nome })
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setErroForm('')
+                          setForm({ tipo: 'ponto', id: p.id, nome: p.nome })
+                        }}
+                        className="flex w-full items-center justify-between gap-2 text-left"
+                      >
+                        <span className="min-w-0 truncate text-sm font-semibold text-ink">
+                          {p.nome}
+                        </span>
+                        <ChevronRight
+                          className="size-4 shrink-0 text-muted"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </ItemArrastavel>
                   </li>
                 ))}
               </ul>
@@ -793,33 +797,34 @@ export default function TelaTpl({
             >
               <ul className="divide-y divide-line-soft">
                 {dados.locais.map((local) => (
-                  <li
-                    key={local.id}
-                    className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-                  >
-                    <span className="min-w-0 truncate text-sm font-semibold text-ink">
-                      {local.nome}
-                    </span>
-                    <MenuKebab
-                      rotulo={`Opções de ${local.nome}`}
-                      itens={[
-                        {
-                          rotulo: 'Editar',
-                          icone: <Pencil className="size-4" aria-hidden="true" />,
-                          onClick: () => {
-                            setErroForm('')
-                            setForm({ tipo: 'local', id: local.id, nome: local.nome })
-                          },
-                        },
-                        {
-                          rotulo: 'Excluir',
-                          icone: <Trash2 className="size-4" aria-hidden="true" />,
-                          perigo: true,
-                          onClick: () =>
-                            setExcluindo({ tipo: 'local', id: local.id, nome: local.nome }),
-                        },
-                      ]}
-                    />
+                  <li key={local.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <ItemArrastavel
+                      rotulo={local.nome}
+                      aoEditar={() => {
+                        setErroForm('')
+                        setForm({ tipo: 'local', id: local.id, nome: local.nome })
+                      }}
+                      aoExcluir={() =>
+                        setExcluindo({ tipo: 'local', id: local.id, nome: local.nome })
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setErroForm('')
+                          setForm({ tipo: 'local', id: local.id, nome: local.nome })
+                        }}
+                        className="flex w-full items-center justify-between gap-2 text-left"
+                      >
+                        <span className="min-w-0 truncate text-sm font-semibold text-ink">
+                          {local.nome}
+                        </span>
+                        <ChevronRight
+                          className="size-4 shrink-0 text-muted"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </ItemArrastavel>
                   </li>
                 ))}
               </ul>
@@ -852,39 +857,37 @@ export default function TelaTpl({
                       .map((id) => porId.get(id)?.nome)
                       .filter((nome): nome is string => Boolean(nome))
                     return (
-                      <li
-                        key={p.id}
-                        className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-                      >
-                        <span className="min-w-0 text-sm text-ink">
-                          <span className="block font-semibold">
-                            {infoDia(p.diaSemana).nome} · {turnoTexto(p)}
-                          </span>
-                          <span className="block text-muted">
-                            Retirada: {ponto?.nome ?? 'Ponto removido'} · Local:{' '}
-                            {local?.nome ?? 'A definir'}
-                          </span>
-                          <span className={dupla.length ? 'block font-semibold text-teal' : 'block text-crimson'}>
-                            {dupla.length ? dupla.join(' / ') : 'Dupla não definida'}
-                          </span>
-                        </span>
-                        <MenuKebab
-                          rotulo={`Opções de ${rotuloPeriodo}`}
-                          itens={[
-                            {
-                              rotulo: 'Editar',
-                              icone: <Pencil className="size-4" aria-hidden="true" />,
-                              onClick: () => editarPeriodo(p),
-                            },
-                            {
-                              rotulo: 'Excluir',
-                              icone: <Trash2 className="size-4" aria-hidden="true" />,
-                              perigo: true,
-                              onClick: () =>
-                                setExcluindo({ tipo: 'periodo', id: p.id, nome: rotuloPeriodo }),
-                            },
-                          ]}
-                        />
+                      <li key={p.id} className="py-2.5 first:pt-0 last:pb-0">
+                        <ItemArrastavel
+                          rotulo={rotuloPeriodo}
+                          aoEditar={() => editarPeriodo(p)}
+                          aoExcluir={() =>
+                            setExcluindo({ tipo: 'periodo', id: p.id, nome: rotuloPeriodo })
+                          }
+                        >
+                          <button
+                            type="button"
+                            onClick={() => editarPeriodo(p)}
+                            className="flex w-full items-center justify-between gap-2 text-left"
+                          >
+                            <span className="min-w-0 text-sm text-ink">
+                              <span className="block font-semibold">
+                                {infoDia(p.diaSemana).nome} · {turnoTexto(p)}
+                              </span>
+                              <span className="block text-muted">
+                                Retirada: {ponto?.nome ?? 'Ponto removido'} · Local:{' '}
+                                {local?.nome ?? 'A definir'}
+                              </span>
+                              <span className={dupla.length ? 'block font-semibold text-teal' : 'block text-crimson'}>
+                                {dupla.length ? dupla.join(' / ') : 'Dupla não definida'}
+                              </span>
+                            </span>
+                            <ChevronRight
+                              className="size-4 shrink-0 text-muted"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </ItemArrastavel>
                       </li>
                     )
                   })}
@@ -904,15 +907,8 @@ export default function TelaTpl({
       {ajustando && !modoConfiguracao ? (
         <BarraFixa>
           <Botao
-            variante="secundario"
-            className="w-full px-3"
-            onClick={() => setAjustando(false)}
-          >
-            Cancelar
-          </Botao>
-          <Botao
             variante="primario"
-            className="w-full px-3"
+            className="w-full py-3.5 text-base"
             disabled={salvandoDuplas}
             onClick={salvarDuplas}
           >
@@ -1116,7 +1112,7 @@ export default function TelaTpl({
                         <div key={posicao}>
                           <label
                             htmlFor={`tpl-periodo-dupla-${posicao}`}
-                            className="block text-[12px] font-semibold text-muted"
+                            className="block text-[12px] font-semibold text-muted dark:text-white"
                           >
                             {posicao === 0 ? '1º participante' : '2º participante'}
                           </label>
@@ -1153,12 +1149,9 @@ export default function TelaTpl({
               </p>
             ) : null}
 
-            <div className="flex items-center gap-2">
-              <Botao onClick={() => setForm(null)}>Cancelar</Botao>
-              <Botao variante="primario" className="flex-1" onClick={salvarFormulario}>
-                Salvar
-              </Botao>
-            </div>
+            <Botao variante="primario" className="w-full py-3.5 text-base" onClick={salvarFormulario}>
+              Salvar
+            </Botao>
           </div>
         ) : null}
       </Modal>

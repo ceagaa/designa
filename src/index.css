@@ -294,7 +294,9 @@
     width: 100%;
     max-width: 448px;
     max-height: 92dvh;
-    padding: 0;
+    /* Respiro do rodapé: o botão de salvar não pode encostar na borda nem na
+     * faixa de gesto do iPhone. */
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
     border: 0;
     border-radius: 24px 24px 0 0;
     background: var(--color-superficie);
@@ -445,6 +447,97 @@
 
   .swipe-pagina-proximo,
   .swipe-pagina-anterior {
+    animation-duration: 1ms;
+  }
+}
+
+/*
+ * Navegação empilhada (9): a nova tela entra pela direita cobrindo a anterior;
+ * ao voltar, a tela sai para a direita e revela a anterior. O conteúdo do mês
+ * desliza lateralmente ao trocar de período (seta ou swipe).
+ */
+.tela-entra {
+  animation: tela-entrar 300ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+  will-change: transform;
+}
+
+.tela-sai {
+  animation: tela-sair 300ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+  will-change: transform;
+}
+
+@keyframes tela-entrar {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes tela-sair {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.mes-desliza-proximo {
+  animation: mes-deslizar-proximo 320ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+}
+
+.mes-desliza-anterior {
+  animation: mes-deslizar-anterior 320ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+}
+
+@keyframes mes-deslizar-proximo {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mes-deslizar-anterior {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/*
+ * Salvar sem sair da ficha: o botão pulsa e mostra o check por ~1,8s.
+ * O anúncio para leitores de tela vem do `role="status"` no próprio botão.
+ */
+.botao-salvo {
+  animation: botao-salvo-pulso 900ms ease-in-out 2;
+}
+
+@keyframes botao-salvo-pulso {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tela-entra,
+  .tela-sai,
+  .mes-desliza-proximo,
+  .mes-desliza-anterior,
+  .botao-salvo {
     animation-duration: 1ms;
   }
 }

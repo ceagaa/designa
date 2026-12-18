@@ -1,12 +1,11 @@
 /**
- * Splash (DESIGN.md): fundo sólido teal (#0D5C68) com o logotipo sozinho,
- * na versão branca (`LOGOTIPOW.png`), sem caixa, brilho ou sombra atrás.
+ * Splash (DESIGN.md): fundo sólido teal com apenas o check branco do
+ * favicon — mesma geometria (viewBox 32×32, traço 4.4, pontas arredondadas),
+ * sem o texto "designa".
  *
- * O texto visível é `aria-hidden` de propósito: o anúncio para leitores de
+ * O ícone é `aria-hidden` de propósito: o anúncio para leitores de
  * tela vem do `role="status"` com a frase sr-only.
  */
-import Logo from './Logo'
-
 export default function Splash({ saindo }: { saindo: boolean }) {
   return (
     <div
@@ -17,11 +16,21 @@ export default function Splash({ saindo }: { saindo: boolean }) {
     >
       <span className="sr-only">Carregando Designa…</span>
 
-      <div className="relative flex flex-col items-center" aria-hidden="true">
-        <div className="splash-logo">
-          <Logo sempreBranca alt="" className="w-60 max-w-none sm:w-72" />
-        </div>
-      </div>
+      <svg
+        viewBox="0 0 32 32"
+        className="splash-logo w-64 max-w-none sm:w-72"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M8.5 17.2 13.6 22.3 23.5 10.5"
+          stroke="#FFFFFF"
+          strokeWidth="4.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
     </div>
   )
 }

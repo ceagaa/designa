@@ -8,9 +8,10 @@ import type {
   ReuniaoAvi,
   SetorId,
 } from '../lib/dominio'
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   BookOpen,
+  Check,
   ChevronLeft,
   CircleAlert,
   MapPin,
@@ -29,7 +30,7 @@ import {
   frequenciaValida,
   infoDia,
 } from '../lib/constants'
-import { Botao, Chip, Input, Kicker, Modal, PopConfirm, Rotulo, Toggle, Vazio } from './ui'
+import { Botao, Chip, Input, ItemArrastavel, Kicker, Modal, PopConfirm, Rotulo, Toggle, Vazio } from './ui'
 import { BarraFixa } from './CabecalhoDesignacao'
 import { iniciais, novoId } from '../lib/utilitarios'
 
@@ -310,10 +311,6 @@ interface CadastroDirigentesProps {
   dirigentes: Dirigente[]
   campos: Campo[]
   frequenciaPadrao: string
-  ano: number
-  mes: number
-  /** Designações efetivas do mês corrente (iso → id). */
-  efetivas: Record<string, string>
   aoAlterar: (lista: Dirigente[]) => void
   /** Designações AVI por voluntário. Oculto quando null. */
   aptidoes?: Record<string, AptidaoId[]> | null
@@ -333,9 +330,6 @@ export default function CadastroDirigentes({
   dirigentes,
   campos,
   frequenciaPadrao,
-  ano,
-  mes,
-  efetivas,
   aoAlterar,
   aptidoes = null,
   aoDefinirAptidoes,
@@ -351,6 +345,16 @@ export default function CadastroDirigentes({
   const [erro, setErro] = useState('')
   const [excluindo, setExcluindo] = useState<Dirigente | null>(null)
   const [aptidoesForm, setAptidoesForm] = useState<AptidaoId[]>([])
+  /** Salvar não sai da ficha: o botão pulsa e mostra o check por ~1,8s. */
+  const [salvo, setSalvo] = useState(false)
+  const timerSalvo = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (timerSalvo.current !== null) window.clearTimeout(timerSalvo.current)
+    },
+    [],
+  )
 
   const horarios = useMemo(() => {
     const conjunto = new Set([...HORARIOS_PADRAO])
@@ -358,14 +362,6 @@ export default function CadastroDirigentes({
     for (const d of dirigentes) for (const h of d.horarios ?? []) conjunto.add(h)
     return [...conjunto].sort()
   }, [campos, dirigentes])
-
-  const contagem = useMemo(() => {
-    const mapa: Record<string, number> = {}
-    for (const id of Object.values(efetivas)) {
-      if (id) mapa[id] = (mapa[id] ?? 0) + 1
-    }
-    return mapa
-  }, [efetivas])
 
   const temCampo = dirigentes.some((d) =>
     departamentosDaFicha(d).includes('CAMPO'),
@@ -438,15 +434,19 @@ export default function CadastroDirigentes({
   }
 
   /** Fecha o modal de opções e segue para a ficha com nome + departamentos. */
-  function continuarOpcoes() {
+  function continuarCom(departamentos: SetorId[]) {
     const nome = nomeNovo.trim()
-    if (!depsEscolhidas.length || (!form && !nome)) return
+    if (!departamentos.length || (!form && !nome)) return
     setOpcoesAbertas(false)
     setForm((f) =>
       f
-        ? { ...f, departamentos: depsEscolhidas }
-        : { ...formularioVazio(frequenciaPadrao), nome, departamentos: depsEscolhidas },
+        ? { ...f, departamentos }
+        : { ...formularioVazio(frequenciaPadrao), nome, departamentos },
     )
+  }
+
+  function continuarOpcoes() {
+    continuarCom(depsEscolhidas)
   }
 
   function alternarNaLista(campo: 'dias' | 'horarios' | 'diasAjudante', valor: number | string) {
@@ -519,7 +519,12 @@ export default function CadastroDirigentes({
         : [...dirigentes, registro],
     )
     aoDefinirAptidoes?.(registro.id, incluiAvi ? aptidoesForm : [])
-    fechar()
+    // Salvar não devolve para a lista: fica na ficha e só confirma o salvamento.
+    setForm((f) => (f ? { ...f, id, nome: registro.nome } : f))
+    setErro('')
+    setSalvo(true)
+    if (timerSalvo.current !== null) window.clearTimeout(timerSalvo.current)
+    timerSalvo.current = window.setTimeout(() => setSalvo(false), 1800)
   }
 
   function remover(id: string) {
@@ -546,8 +551,8 @@ export default function CadastroDirigentes({
     />
   )
 
-  /** Modal de cadastro: nome + departamentos antes da ficha (ao editar, só depts). */
-  const editando = Boolean(form?.id)
+  /** Modal de cadastro: nome + departamentos antes da ficha (com a ficha aberta, só depts). */
+  const editando = form !== null
   const nomeOk = editando || nomeNovo.trim().length > 0
   /** AVI está indisponível: só Campo e TPL entram no modal (novo e edição). */
   const opcoesDepartamento = DEPARTAMENTOS.filter((dep) => dep.id !== 'AUDIO_VIDEO')
@@ -562,7 +567,7 @@ export default function CadastroDirigentes({
           <div>
             <Rotulo
               htmlFor="novo-nome"
-              className="dark:text-xs! dark:font-medium! dark:normal-case! dark:tracking-normal! dark:text-gray-400!"
+              className="dark:text-xs! dark:font-medium! dark:normal-case! dark:tracking-normal! dark:text-white!"
             >
               Nome
             </Rotulo>
@@ -579,26 +584,68 @@ export default function CadastroDirigentes({
             />
           </div>
         )}
-        <div className="grid grid-cols-2 gap-2">
-          {opcoesDepartamento.map((dep) => (
-            <Chip
-              key={dep.id}
-              ativo={depsEscolhidas.includes(dep.id)}
-              onClick={() => alternarDepartamento(dep.id)}
-            >
-              {dep.rotulo}
-            </Chip>
-          ))}
+        <div>
+          <p
+            id="novo-departamento-rotulo"
+            className="mb-1 block text-sm font-semibold text-neutro-800 dark:text-[11px] dark:font-semibold dark:uppercase dark:tracking-wider dark:text-white"
+          >
+            Selecione o departamento
+          </p>
+          <div
+            role="group"
+            aria-labelledby="novo-departamento-rotulo"
+            className="grid grid-cols-2 gap-2"
+          >
+            {opcoesDepartamento.map((dep) => {
+              const ativo = depsEscolhidas.includes(dep.id)
+              /**
+               * No cadastro novo não há "Continuar": tocar no departamento já
+               * abre a ficha dele (um por vez; mais departamentos entram pelo
+               * "Trocar" da ficha). Ao editar, os chips seguem multipla escolha.
+               */
+              const selecionar = () => {
+                if (editando) {
+                  alternarDepartamento(dep.id)
+                  return
+                }
+                if (!nomeNovo.trim()) {
+                  document.getElementById('novo-nome')?.focus()
+                  return
+                }
+                continuarCom([dep.id])
+              }
+              return (
+                <Chip key={dep.id} ativo={ativo} onClick={selecionar}>
+                  <span className="flex w-full items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">{dep.rotulo}</span>
+                    {/* Radio visual (o estado real é aria-pressed do chip). */}
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-4.5 shrink-0 items-center justify-center rounded-full border-2 ${
+                        ativo ? 'border-white bg-white dark:border-white dark:bg-white' : 'border-current'
+                      }`}
+                    >
+                      {ativo ? (
+                        <span className="size-2 rounded-full bg-teal-solid dark:bg-[#0d5c68]" />
+                      ) : null}
+                    </span>
+                  </span>
+                </Chip>
+              )
+            })}
+          </div>
         </div>
-        <Botao
-          variante="primario"
-          className="w-full py-3.5 text-base"
-          disabled={!depsEscolhidas.length || !nomeOk}
-          onClick={continuarOpcoes}
-        >
-          Continuar
-        </Botao>
-        {!nomeOk || !depsEscolhidas.length ? (
+        {editando ? (
+          <Botao
+            variante="primario"
+            className="w-full py-3.5 text-base"
+            disabled={!depsEscolhidas.length}
+            onClick={continuarOpcoes}
+          >
+            Continuar
+          </Botao>
+        ) : null}
+        {!nomeOk || (editando && !depsEscolhidas.length) ? (
           <p className="text-center text-[13px] text-muted" aria-live="polite">
             {!nomeOk
               ? 'Informe o nome do voluntário.'
@@ -669,7 +716,7 @@ export default function CadastroDirigentes({
             <div>
               <Rotulo
                 htmlFor="dir-nome"
-                className="dark:text-xs! dark:font-medium! dark:normal-case! dark:tracking-normal! dark:text-gray-400!"
+                className="dark:text-xs! dark:font-medium! dark:normal-case! dark:tracking-normal! dark:text-white!"
               >
                 Nome
               </Rotulo>
@@ -686,16 +733,6 @@ export default function CadastroDirigentes({
                 autoFocus={novo}
               />
             </div>
-
-            {!novo && incluiCampo ? (
-              <p className="rounded-xl bg-canvas px-3 py-2 text-[13px] text-muted dark:rounded-none dark:border-t dark:border-[#1f262b] dark:bg-transparent dark:px-0 dark:pt-2.5 dark:text-xs dark:font-medium dark:text-gray-300">
-                <span className="font-semibold text-ink dark:text-[#D48806]">
-                  {contagem[form.id ?? ''] ?? 0} designaç
-                  {(contagem[form.id ?? ''] ?? 0) === 1 ? 'ão' : 'ões'}
-                </span>{' '}
-                em {mes + 1}/{String(ano).slice(2)}
-              </p>
-            ) : null}
           </section>
 
           {incluiCampo ? (
@@ -822,12 +859,18 @@ export default function CadastroDirigentes({
           ) : null}
 
           <div className="space-y-4">
+            <span role="status" className="sr-only">
+              {salvo ? 'Voluntário salvo.' : ''}
+            </span>
             <Botao
-              variante="primario"
-              className="w-full py-3.5 text-base dark:text-sm dark:font-semibold dark:hover:border-[#2b7a88] dark:hover:bg-[#2b7a88]"
+              variante={salvo ? 'sucesso' : 'primario'}
+              className={`w-full py-3.5 text-base dark:text-sm dark:font-semibold dark:hover:border-[#2b7a88] dark:hover:bg-[#2b7a88] ${
+                salvo ? 'botao-salvo' : ''
+              }`}
               onClick={salvar}
             >
-              Salvar voluntário
+              {salvo ? <Check className="size-5" aria-hidden="true" /> : null}
+              {salvo ? 'Salvo' : 'Salvar voluntário'}
             </Botao>
 
             {/* Ação destrutiva no fim da ficha, separada do salvar. */}
@@ -877,63 +920,70 @@ export default function CadastroDirigentes({
               const inativo = d.ativo === false
 
               return (
-                <article
+                <ItemArrastavel
                   key={d.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Editar ${d.nome}`}
-                  onClick={() => abrir(d)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      abrir(d)
-                    }
-                  }}
-                  className={`flex w-full items-center justify-between gap-3.5 rounded-2xl border border-line bg-card p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal dark:border-white/5 dark:bg-[#14191d] dark:shadow-sm ${
-                    inativo ? 'opacity-85 hover:opacity-100' : ''
-                  }`}
+                  rotulo={d.nome}
+                  aoEditar={() => abrir(d)}
+                  aoExcluir={() => setExcluindo(d)}
+                  className="rounded-2xl"
                 >
-                  <span
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-full text-sm ${
-                      inativo
-                        ? 'bg-line text-muted'
-                        : 'bg-teal-tint text-primary-700 dark:border dark:border-[#498896]/30 dark:bg-[#0d5c68]/60 dark:font-semibold dark:text-[#498896]'
+                  <article
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Editar ${d.nome}`}
+                    onClick={() => abrir(d)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        abrir(d)
+                      }
+                    }}
+                    className={`flex w-full items-center justify-between gap-3.5 rounded-2xl border border-line bg-card p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal dark:border-white/5 dark:bg-[#14191d] dark:shadow-sm ${
+                      inativo ? 'opacity-85 hover:opacity-100' : ''
                     }`}
-                    aria-hidden="true"
                   >
-                    {iniciais(d.nome)}
-                  </span>
-
-                  <span className="flex min-w-0 flex-1 flex-col">
                     <span
-                      className={`truncate text-sm font-semibold dark:text-[15px] ${
-                        inativo ? 'text-ink-soft' : 'text-ink dark:text-white'
+                      className={`flex size-11 shrink-0 items-center justify-center rounded-full text-sm ${
+                        inativo
+                          ? 'bg-line text-muted'
+                          : 'bg-teal-tint text-primary-700 dark:border dark:border-[#498896]/30 dark:bg-[#0d5c68]/60 dark:font-semibold dark:text-[#498896]'
                       }`}
+                      aria-hidden="true"
                     >
-                      {d.nome}
+                      {iniciais(d.nome)}
                     </span>
-                    <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px]">
-                      <span className="truncate font-medium text-teal dark:text-xs dark:font-normal dark:text-gray-400">
-                        {deptos.join(' · ')}
+
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span
+                        className={`truncate text-sm font-semibold dark:text-[15px] ${
+                          inativo ? 'text-ink-soft' : 'text-ink dark:text-white'
+                        }`}
+                      >
+                        {d.nome}
+                      </span>
+                      <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px]">
+                        <span className="truncate font-medium text-teal dark:text-xs dark:font-normal dark:text-gray-400">
+                          {deptos.join(' · ')}
+                        </span>
                       </span>
                     </span>
-                  </span>
 
-                  <span
-                    className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${
-                      inativo
-                        ? 'bg-line font-bold text-ink-soft'
-                        : 'bg-amber-bg font-medium text-amber dark:border dark:border-[#D48806]/30 dark:bg-[#D48806]/15 dark:text-[#D48806]'
-                    }`}
-                    aria-label={inativo ? 'Indisponível' : 'Disponível'}
-                  >
                     <span
-                      className={`size-1.5 rounded-full ${inativo ? 'bg-muted' : 'bg-amber dark:bg-[#D48806]'}`}
-                      aria-hidden="true"
-                    />
-                    {inativo ? 'Inativo' : 'Disponível'}
-                  </span>
-                </article>
+                      className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${
+                        inativo
+                          ? 'bg-line font-bold text-ink-soft'
+                          : 'bg-amber-bg font-medium text-amber dark:border dark:border-[#D48806]/30 dark:bg-[#D48806]/15 dark:text-[#D48806]'
+                      }`}
+                      aria-label={inativo ? 'Indisponível' : 'Disponível'}
+                    >
+                      <span
+                        className={`size-1.5 rounded-full ${inativo ? 'bg-muted' : 'bg-amber dark:bg-[#D48806]'}`}
+                        aria-hidden="true"
+                      />
+                      {inativo ? 'Inativo' : 'Disponível'}
+                    </span>
+                  </article>
+                </ItemArrastavel>
               )
             })}
           </div>

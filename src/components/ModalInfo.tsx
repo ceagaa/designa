@@ -15,7 +15,7 @@ import { Modal } from './ui'
  * montado sobre o `Modal` compartilhado e com os textos do designa.
  */
 
-const VERSAO = '2.1.15'
+const VERSAO = '2.1.16'
 
 type Pagina = 'lista' | 'aparencia' | 'versao'
 
@@ -56,7 +56,7 @@ const TEMAS: { id: Tema; rotulo: string; Icone: LucideIcon }[] = [
 
 /**
  * Escolha de tema (3 chips). Usada na subpágina "Aparência" do sheet público
- * e no modal de Aparência da tela de Ajustes.
+ * e no modal de Aparência do menu da conta.
  */
 export function EscolherTema({
   tema,
@@ -109,7 +109,7 @@ export default function ModalInfo({
   aoFechar: () => void
   tema: Tema
   aoMudarTema: (t: Tema) => void
-  /** Na versão logada a Aparência mora na lista de Ajustes, não aqui. */
+  /** Na versão logada a Aparência mora no menu da conta, não aqui. */
   semAparencia?: boolean
 }) {
   const [pagina, setPagina] = useState<Pagina>('lista')

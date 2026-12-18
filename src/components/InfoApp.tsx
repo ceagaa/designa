@@ -7,9 +7,9 @@ import ModalInfo from './ModalInfo'
 /**
  * Botão de informação + sheet "Sobre o app": lista de opções (Política,
  * Aparência, Versão), cada uma abrindo a própria página dentro do sheet, com
- * botão de voltar. Usado nas páginas públicas; a área logada abre o sheet pela
- * lista de Ajustes (que passa `semAparencia`, porque lá a Aparência é linha
- * própria).
+ * botão de voltar. Usado nas páginas públicas; a área logada abre o sheet pelo
+ * menu da conta (que passa `semAparencia`, porque a Aparência é item próprio
+ * do menu).
  *
  * `variante="cabecalho"` deixa o botão sem borda, no mesmo espírito dos
  * controles do header.

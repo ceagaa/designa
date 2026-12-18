@@ -113,8 +113,12 @@ async function salvarComEspera({ setor = false } = {}) {
     )
   }
   const puts = Promise.all(esperas)
+  // Salvar não sai da ficha: o botão vira "Salvo" com check (some em ~1,8s),
+  // então a espera começa antes do clique.
+  const salvo = page.waitForSelector('button:has-text("Salvo")', { timeout: 15000 })
   await page.click('button:has-text("Salvar voluntário")')
   await puts
+  await salvo
 }
 
 /**
@@ -132,24 +136,19 @@ async function validarMenuFlutuante(rotulo) {
       (item) => item.getAttribute('aria-label') === nome,
     )
     const nav = document.querySelector('nav[aria-label="Navegação principal"]')
-    const ajustes = Array.from(nav?.querySelectorAll('button') ?? []).find((item) =>
-      item.textContent?.includes('Ajustes'),
-    )
-    const circuloAjustes = ajustes?.querySelector('span')
-    if (!botao || !nav || !ajustes || !circuloAjustes) return null
+    if (!botao || !nav) return null
     const botaoRect = botao.getBoundingClientRect()
-    const ajustesRect = circuloAjustes.getBoundingClientRect()
+    const navRect = nav.getBoundingClientRect()
     return {
-      alinhado:
-        Math.abs(
-          botaoRect.left + botaoRect.width / 2 - (ajustesRect.left + ajustesRect.width / 2),
-        ) < 1,
-      acima: botaoRect.bottom < nav.getBoundingClientRect().top,
+      direita: Math.abs(window.innerWidth - botaoRect.right - 20) < 1,
+      acima: botaoRect.bottom < navRect.top,
+      sobreNavegacao:
+        botaoRect.right >= navRect.left && botaoRect.left <= navRect.right,
     }
   }, rotulo)
   ck(
-    `${rotulo}: botão flutuante acima de Ajustes`,
-    Boolean(alinhamento?.alinhado && alinhamento.acima),
+    `${rotulo}: botão flutuante fixo à direita acima da navegação`,
+    Boolean(alinhamento?.direita && alinhamento.acima && alinhamento.sobreNavegacao),
     JSON.stringify(alinhamento),
   )
 
@@ -350,12 +349,13 @@ try {
   await page.waitForSelector('text=Setores', { timeout: 30000 })
   await page.waitForLoadState('networkidle')
   ck('home: card Saídas de Campo', (await page.locator('button:has-text("Saídas de Campo")').count()) > 0)
-  ck('home: card AVI', (await page.locator('button:has-text("Áudio, Vídeo & Indicadores")').count()) > 0)
+  // AVI saiu da home: só Campo e TPL têm card de setor.
+  ck('home: card AVI ausente', (await page.locator('button:has-text("Áudio, Vídeo & Indicadores")').count()) === 0)
   ck('home: card TPL', (await page.locator('button:has-text("Testemunho Público Local")').count()) > 0)
   ck(
     'home: novos departamentos aparecem desativados Em breve',
     (await page.getByRole('button', { name: /Pregação Rural.*Em breve/ }).isDisabled()) &&
-      (await page.getByRole('button', { name: /Visita Super\. Circuito.*Em breve/ }).isDisabled()),
+      (await page.getByRole('button', { name: /Visita do Superintendente.*Em breve/ }).isDisabled()),
   )
   await shot('02-home')
 
@@ -429,10 +429,11 @@ try {
     const fab = page.locator('button[aria-label="Novo voluntário"]')
     if (await fab.count()) await fab.click()
     else await page.click('button:has-text("Cadastrar primeiro voluntário")')
-    // O cadastro abre um modal com as opções de departamento antes da ficha.
+    // Sem botão Continuar: o modal pede nome e já abre a ficha no toque do
+    // departamento (um por vez no cadastro novo).
     const dialogo = page.locator('[role=dialog]')
-    await dialogo.locator('button:has-text("Dirige no serviço de campo")').click()
-    await dialogo.locator('button:has-text("Continuar")').click()
+    await page.fill('#novo-nome', nome)
+    await dialogo.locator('button[aria-pressed]:has-text("Campo")').click()
     await page.waitForSelector('#dir-nome', { timeout: 10000 })
     await page.fill('#dir-nome', nome)
     await radio('Semanal').check()
@@ -443,8 +444,13 @@ try {
       await page.getByRole('switch', { name: 'Marcar como ajudante' }).click()
     }
     await salvarComEspera()
-    // A página só volta para a lista quando a ficha persiste.
-    await page.waitForSelector('h2:has-text("Quadro de voluntários")', { timeout: 20000 })
+    // Salvar mantém o usuário na ficha: volta na mão para a lista.
+    ck(
+      `voluntário ${nome}: salvar mantém na ficha (sem voltar para a lista)`,
+      (await page.locator('h2:has-text("Quadro de voluntários")').count()) === 0,
+    )
+    await page.locator('button[aria-label="Voltar para voluntários"]').click()
+    await page.waitForSelector('h2:has-text("Quadro de voluntários")', { timeout: 15000 })
     await page.waitForSelector(`article:has-text("${nome}")`, { timeout: 15000 })
   }
   await novaPessoa('Carlos Teste', false)
@@ -460,15 +466,18 @@ try {
   ck('voluntários: lista sem campos extras', (await page.locator('article:has-text("Carlos Teste") select, article:has-text("Carlos Teste") button[aria-pressed]').count()) === 0)
   ck('voluntários: ajudante fora da lista', (await page.locator('article:has-text("Marcos Teste"):has-text("Ajudante")').count()) === 0)
 
-  // Um voluntário pode servir em mais de um departamento; o quadro mostra todos.
+  // Um voluntário pode servir em mais de um departamento; entra pelo "Trocar".
   await page.locator('button[aria-label="Novo voluntário"]').click()
-  await page.locator('button:has-text("Dirige no serviço de campo")').click()
-  await page
-    .locator('button:has-text("Áudio, Vídeo & Indicadores nas reuniões")')
-    .click()
-  await page.locator('button:has-text("Continuar")').click()
+  const dialogoMulti = page.locator('[role=dialog]')
+  await page.fill('#novo-nome', 'Paula Multi')
+  await dialogoMulti.locator('button[aria-pressed]:has-text("Campo")').click()
   await page.waitForSelector('#dir-nome', { timeout: 10000 })
   await page.fill('#dir-nome', 'Paula Multi')
+  await page.locator('button:has-text("Trocar")').click()
+  const dialogoTroca = page.locator('[role=dialog]')
+  await dialogoTroca.locator('button[aria-pressed]:has-text("TPL")').click()
+  await dialogoTroca.locator('button:has-text("Continuar")').click()
+  await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 10000 })
   await radio('Semanal', 'CAMPO').check()
   await chip(DIA_CURTO).click()
   await chip('18:30').click()
@@ -491,46 +500,39 @@ try {
     'voluntários: frequências persistidas por departamento',
     regrasPersistidas?.CAMPO?.frequencia === 'semanal' &&
       regrasPersistidas?.CAMPO?.limiteMensal === 1 &&
-      regrasPersistidas?.AUDIO_VIDEO?.frequencia === 'mensal' &&
-      regrasPersistidas?.AUDIO_VIDEO?.limiteMensal === 3,
+      !regrasPersistidas?.AUDIO_VIDEO,
     JSON.stringify(regrasPersistidas),
   )
+  await page.locator('button[aria-label="Voltar para voluntários"]').click()
   await page.waitForSelector('h2:has-text("Quadro de voluntários")', { timeout: 20000 })
   ck(
     'voluntários: multi-departamento no quadro',
-    (await page.locator('article:has-text("Paula Multi"):has-text("Campo · AVI")').count()) > 0,
+    (await page.locator('article:has-text("Paula Multi"):has-text("Campo · TPL")').count()) > 0,
   )
   await page.locator('article:has-text("Paula Multi")').click()
   await page.waitForSelector('#dir-nome', { timeout: 10000 })
   ck(
     'voluntários: ficha multi mostra os dois departamentos',
-    (await page.getByText('Campo · AVI').count()) > 0,
+    (await page.getByText('Campo · TPL').count()) > 0,
   )
   ck(
-    'voluntários: cards separados por departamento',
+    'voluntários: só o card do Campo tem seções próprias',
     (await page.locator('[data-departamento="CAMPO"]').count()) === 1 &&
-      (await page.locator('[data-departamento="AUDIO_VIDEO"]').count()) === 1,
+      (await page.locator('[data-departamento="AUDIO_VIDEO"]').count()) === 0 &&
+      (await page.locator('[data-departamento="TPL"]').count()) === 0,
   )
   const cardCampoMulti = page.locator('[data-departamento="CAMPO"]')
-  const cardAviMulti = page.locator('[data-departamento="AUDIO_VIDEO"]')
   ck(
     'voluntários: Ajudante apenas no card Campo',
-    (await cardCampoMulti.getByText('Ajudante', { exact: true }).count()) === 1 &&
-      (await cardAviMulti.getByText('Ajudante', { exact: true }).count()) === 0,
+    (await cardCampoMulti.getByText('Ajudante', { exact: true }).count()) === 1,
   )
   ck(
-    'voluntários: frequência própria de cada departamento',
+    'voluntários: frequência própria do card Campo',
     (await cardCampoMulti
       .getByRole('radio', { name: 'Semanal', exact: true })
       .isChecked()) &&
       (await cardCampoMulti
         .getByRole('radio', { name: '1x no mês', exact: true })
-        .isChecked()) &&
-      (await cardAviMulti
-        .getByRole('radio', { name: 'Mensal', exact: true })
-        .isChecked()) &&
-      (await cardAviMulti
-        .getByRole('radio', { name: 'Até 3x', exact: true })
         .isChecked()),
   )
   await page.locator('button[aria-label="Voltar para voluntários"]').click()
@@ -559,45 +561,44 @@ try {
   await page.locator('button[aria-label="Voltar para voluntários"]').click()
   await page.waitForSelector('h2:has-text("Quadro de voluntários")', { timeout: 10000 })
 
-  // O formulário muda conforme os departamentos: AVI mostra reuniões e funções.
+  // AVI saiu do app: o modal de novo voluntário só oferece Campo e TPL.
   await page.locator('button[aria-label="Novo voluntário"]').click()
-  await page
-    .locator('[role=dialog] button:has-text("Áudio, Vídeo & Indicadores nas reuniões")')
-    .click()
-  await page.locator('[role=dialog] button:has-text("Continuar")').click()
-  await page.waitForSelector('#dir-nome', { timeout: 10000 })
-  const fichaAvi = page.getByTestId('ficha-voluntario')
+  await page.waitForSelector('[role=dialog] button[aria-pressed]', { timeout: 10000 })
+  const depsNoModal = await page
+    .locator('[role=dialog] button[aria-pressed]')
+    .allInnerTexts()
   ck(
-    'voluntários: campos do AVI',
-    (await fichaAvi.getByText('Reuniões').count()) > 0 &&
-      (await fichaAvi.getByText('Designações AVI').count()) > 0 &&
-      (await fichaAvi.getByText('Frequência de designação').count()) > 0 &&
-      (await fichaAvi.getByText('Disponibilidade').count()) > 0,
+    'voluntários: modal sem opção AVI',
+    depsNoModal.length === 2 &&
+      !depsNoModal.some((t) => /Áudio|AVI/i.test(t)) &&
+      depsNoModal.join('|').includes('Campo') &&
+      depsNoModal.join('|').includes('TPL'),
+    depsNoModal.join('|'),
   )
-  ck(
-    'voluntários: ficha AVI sem seções do Campo',
-    (await fichaAvi.getByText('Dias disponíveis').count()) === 0 &&
-      (await fichaAvi.getByText('Ajudante', { exact: true }).count()) === 0,
-  )
-  await page.locator('button[aria-label="Voltar para a lista"]').click()
-  await page.waitForSelector('h2:has-text("Quadro de voluntários")', { timeout: 10000 })
+  await page.locator('[role=dialog] button[aria-label="Fechar"]').click()
+  await page.locator('[role=dialog]').waitFor({ state: 'detached', timeout: 10000 })
   await shot('05-voluntarios')
 
-  // ---------- 6) Ajustes: lista unica, sem cabecalho proprio ----------
-  await page.getByRole('button', { name: 'Ajustes', exact: true }).click()
-  await page.waitForSelector('text=Sobre o app', { timeout: 15000 })
+  // ---------- 6) Configurações: lista unica, sem cabecalho proprio ----------
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click()
+  await page.waitForSelector('h1:has-text("Configurações")', { timeout: 15000 })
   ck(
     'ajustes: sem cabecalho antigo',
     (await page.locator('text=Configurações gerais').count()) === 0 &&
       (await page.locator('text="Congregação, departamentos, conta e notificações."').count()) === 0,
   )
   ck(
-    'ajustes: lista com conta, notificacoes e sobre',
-    (await page.locator('button:has-text("Conta")').count()) > 0 &&
-      (await page.locator('button:has-text("Notificações")').count()) > 0 &&
-      (await page.locator('button:has-text("Sobre o app")').count()) > 0,
+    'ajustes: lista com congregacao, departamentos, conta e notificacoes',
+    (await page.locator('button:has-text("Congregação")').count()) > 0 &&
+      (await page.locator('button:has-text("Departamentos")').count()) > 0 &&
+      (await page.locator('button:has-text("Conta")').count()) > 0 &&
+      (await page.locator('button:has-text("Notificações")').count()) > 0,
   )
-  ck('ajustes: Aparência como linha da lista', (await page.locator('button:has-text("Aparência")').count()) > 0)
+  ck(
+    'ajustes: Aparência e Sobre o app fora da lista (mora no menu da conta)',
+    (await page.locator('button:has-text("Aparência")').count()) === 0 &&
+      (await page.locator('button:has-text("Sobre o app")').count()) === 0,
+  )
   ck(
     'ajustes: itens sem descricao',
     (await page.locator('text=Nome e número da congregação').count()) === 0 &&
@@ -607,8 +608,11 @@ try {
   )
   await shot('06-ajustes')
 
-  // A Aparência mora na lista: abre o seletor de tema direto daqui.
-  await page.locator('button:has-text("Aparência")').first().click()
+  // A Aparência mora no menu da conta (avatar do header): abre o seletor de tema daqui.
+  await page.locator('button[aria-label="Abrir menu da conta"]').click()
+  await page
+    .locator('[role=menu][aria-label="Conta"] [role=menuitem]:has-text("Aparência")')
+    .click()
   await page.locator('[role=dialog] button:has-text("Escuro")').waitFor({ timeout: 10000 })
   ck(
     'ajustes: Aparência oferece os 3 temas',
@@ -619,11 +623,14 @@ try {
   await page.locator('[role=dialog] button[aria-label="Fechar"]').click()
   await page.locator('[role=dialog]').waitFor({ state: 'detached', timeout: 10000 })
 
-  // Sobre o app da área logada: a Aparência não está mais aqui dentro.
-  await page.locator('button:has-text("Sobre o app")').first().click()
+  // Sobre o app da área logada: também no menu da conta; a Aparência não está aqui dentro.
+  await page.locator('button[aria-label="Abrir menu da conta"]').click()
+  await page
+    .locator('[role=menu][aria-label="Conta"] [role=menuitem]:has-text("Sobre o app")')
+    .click()
   await page.locator('[role=dialog]').waitFor({ timeout: 10000 })
   ck(
-    'info logado: lista sem Aparência (mora em Ajustes)',
+    'info logado: lista sem Aparência (mora no menu da conta)',
     (await page.locator('[role=dialog] button:has-text("Política de privacidade")').count()) > 0 &&
       (await page.locator('[role=dialog] button:has-text("Versão")').count()) > 0 &&
       (await page.locator('[role=dialog] button:has-text("Aparência")').count()) === 0,
@@ -652,7 +659,7 @@ try {
     (await page.locator('text=Sua conta, convites de acesso e a equipe.').count()) === 0,
   )
   await page.locator('header button[aria-label="Voltar"]').click()
-  await page.waitForSelector('text=Sobre o app', { timeout: 10000 })
+  await page.waitForSelector('button:has-text("Congregação")', { timeout: 10000 })
 
   await page.locator('button:has-text("Notificações")').first().click()
   await page.waitForSelector('h1:has-text("Notificações")', { timeout: 10000 })
@@ -661,7 +668,7 @@ try {
     (await page.locator('text=Avisos no aparelho mesmo com o app fechado.').count()) === 0,
   )
   await page.locator('header button[aria-label="Voltar"]').click()
-  await page.waitForSelector('text=Sobre o app', { timeout: 10000 })
+  await page.waitForSelector('button:has-text("Congregação")', { timeout: 10000 })
 
   await page.locator('button:has-text("Departamentos")').first().click()
   await page.waitForSelector('h1:has-text("Departamentos")', { timeout: 10000 })
@@ -718,10 +725,12 @@ try {
   if (await cardCampo.first().isVisible().catch(() => false)) {
     await cardCampo.first().click()
   }
-  await page.waitForSelector('text=Territórios', { timeout: 15000 })
-  ck('campo: bloco Territórios no card grande', true)
-  ck('campo: selo Em breve', (await page.locator('text=Em breve').count()) > 0)
   await page.waitForSelector('text=/Próxima designação|Primeira saída/', { timeout: 15000 })
+  ck(
+    'campo: sem aviso Territórios Em breve',
+    (await page.locator('text=Territórios').count()) === 0 &&
+      (await page.locator('text=Em breve').count()) === 0,
+  )
   ck('campo: card de destaque (próxima designação ou primeira saída)', true)
   await validarSwipeMes('campo')
   if ((await page.locator('.escala-hoje-branco').count()) > 0) {
@@ -810,7 +819,7 @@ try {
 
   // ---------- 10b) Campo: restaurar dia volta designado + ajudante nas listas ----------
   await page.locator('button:has-text("Saídas de Campo")').first().click()
-  await page.waitForSelector('text=Territórios', { timeout: 15000 })
+  await page.waitForSelector('button[aria-label="Ações da designação"]', { timeout: 15000 })
   await acaoMenu('Ajustar escala')
   await page.waitForSelector('h1:has-text("Tabela completa")', { timeout: 15000 })
   await shot('10b-tabela')
@@ -891,166 +900,17 @@ try {
     await page.waitForSelector('text=Setores', { timeout: 10000 })
   }
 
-  // ---------- 11) AVI: resumo + ajustar + gerar + PDF ----------
-  await page.click('button:has-text("Áudio, Vídeo & Indicadores")')
-  await page.waitForSelector('button[aria-label="Ações da designação"]', { timeout: 15000 })
-  // A tela abre na hora; espere o setor terminar de carregar (skeleton sumir) antes
-  // de decidir trocar de mês, senão a ação é ignorada em silêncio.
-  await page.waitForSelector('section.h-\\[15rem\\]', { state: 'hidden', timeout: 20000 })
-  await validarSwipeMes('avi')
-  let temHeroAvi =
-    (await page.locator('text=/Próxima reunião|Primeira reunião/').count()) > 0
-  if (!temHeroAvi) {
-    // Sem reuniões restantes no mês corrente: o mês seguinte sempre tem destaque.
-    await page.click('button[aria-label="Próximo mês"]')
-    await page.waitForSelector('section.h-\\[15rem\\]', { state: 'hidden', timeout: 20000 })
-    temHeroAvi =
-      (await page.locator('text=/Próxima reunião|Primeira reunião/').count()) > 0
-  }
-  ck('avi: resumo com hero de reunião', temHeroAvi)
-  if ((await page.locator('h2:has-text("Designações futuras")').count()) === 0) {
-    await page.click('button[aria-label="Próximo mês"]')
-    await page.waitForSelector('section.h-\\[15rem\\]', { state: 'hidden', timeout: 20000 })
-  }
-  const heroAvi = page
-    .locator('section')
-    .filter({ hasText: /Próxima reunião|Primeira reunião/ })
-    .first()
-  ck(
-    'avi: hero sem rótulos Designação/Voluntários',
-    (await heroAvi.getByText('Designação', { exact: true }).count()) === 0 &&
-      (await heroAvi.getByText('Voluntários', { exact: true }).count()) === 0,
-  )
-  ck(
-    'avi: seção Designações futuras',
-    (await page.locator('h2:has-text("Designações futuras")').count()) > 0,
-  )
-  ck('avi: sem faixas FDS/meio de semana no resumo', (await page.locator('text=Meio de semana').count()) === 0)
-  ck(
-    'avi: sem barra fixa Gerar/PDF/Link',
-    (await page.locator('button:text-is("Gerar"), button:text-is("PDF"), button:text-is("Link")').count()) === 0,
-  )
-  ck(
-    'avi: sem botão solto Ver escala completa',
-    (await page.locator('button:text-is("Ver escala completa")').count()) === 0,
-  )
-  await validarMenuFlutuante('Ações da designação')
-  await abrirMenuAcoes()
-  await validarApresentacaoMenuAcoes('avi', true)
-  ck(
-    'avi: menu ⋮ com ver escala, gerar, ajustar, limpar, PDF e link',
-    (await page.locator('[role=menu] button:has-text("Ver escala completa")').count()) > 0 &&
-      (await page.locator('[role=menu] button:has-text("Gerar escala")').count()) > 0 &&
-      (await page.locator('[role=menu] button:has-text("Ajustar escala")').count()) > 0 &&
-      (await page.locator('[role=menu] button:has-text("Limpar designação")').count()) > 0 &&
-      (await page.locator('[role=menu] button:has-text("Baixar PDF")').count()) > 0 &&
-      (await page.locator('[role=menu] button:has-text("Compartilhar link")').count()) > 0,
-  )
-  await fecharMenuAcoes()
-  await verificarEscalaCompleta('avi')
-  // Voluntário AVI com aptidões: o cartão do PDF precisa mostrar os nomes.
-  await page.getByRole('button', { name: 'Voluntários', exact: true }).click()
-  await page.waitForSelector('h2:has-text("Quadro de voluntários")', { timeout: 15000 })
-  // Sem os dados do AVI carregados, as aptidões escolhidas seriam descartadas.
-  await page.waitForSelector('text=Carregando as designações do AVI…', {
-    state: 'hidden',
-    timeout: 15000,
-  })
-  await page.locator('button[aria-label="Novo voluntário"]').click()
-  await page
-    .locator('[role=dialog] button:has-text("Áudio, Vídeo & Indicadores nas reuniões")')
-    .click()
-  await page.locator('[role=dialog] button:has-text("Continuar")').click()
-  await page.waitForSelector('#dir-nome', { timeout: 10000 })
-  await page.fill('#dir-nome', 'Vitor AVI')
-  for (const apto of [
-    'Operador de Áudio',
-    'Operador de Vídeo',
-    'Palco',
-    'Microfone Volante',
-    'Indicador interno',
-    'Indicador externo',
-  ]) {
-    await chip(apto).click()
-  }
-  await salvarComEspera({ setor: true })
-  await page.waitForSelector('h2:has-text("Quadro de voluntários")', { timeout: 20000 })
-  await page.getByRole('button', { name: 'Designações', exact: true }).click()
-  await page.waitForSelector('text=Setores', { timeout: 10000 })
-  await page.click('button:has-text("Áudio, Vídeo & Indicadores")')
-  await page.waitForSelector('button[aria-label="Ações da designação"]', { timeout: 15000 })
-  await page.waitForSelector('section.h-\\[15rem\\]', { state: 'hidden', timeout: 20000 })
-  // A geração acontece no menu ⋮ do resumo; o editor só ajusta os slots.
-  await acaoMenu('Gerar escala')
-  const dlgAvi = page.locator('[role=dialog]')
-  if (await dlgAvi.isVisible().catch(() => false)) {
-    await dlgAvi.locator('button:has-text("Gerar")').first().click().catch(() => {})
-  }
-  await page.waitForFunction(
-    () => /Escala AVI de .* gerada\.|Designação pronta/.test(document.body.innerText),
-    undefined,
-    { timeout: 30000 },
-  )
-  await acaoMenu('Ajustar escala')
-  await page.waitForSelector('select[id^="avi-"]', { timeout: 15000 })
-  ck(
-    'avi: editor sem Designações AVI/Gerar/PNG',
-    (await page.locator(
-      'button:has-text("Designações AVI"), button:has-text("Gerar escala"), button:has-text("Gerar novamente"), button:has-text("Baixar PNG")',
-    ).count()) === 0,
-  )
-  ck(
-    'avi: editor sem botões PDF/Link',
-    (await page.locator('button:has-text("Baixar PDF"), button:has-text("Compartilhar")').count()) === 0,
-  )
-  await baixarPdfDoResumo('AVI', 'select[id^="avi-"]')
-  const limitesAvi = await page.evaluate(async () => {
-    const resposta = await fetch('/api/setor/AUDIO_VIDEO', { credentials: 'include' })
-    const corpo = await resposta.json()
-    const vitor = (corpo.dirigentes ?? []).find((d) => d.nome === 'Vitor AVI')
-    const escalas = corpo.dados?.escalas ?? {}
-    let maxMes = 0
-    let maxDia = 0
-    for (const registro of Object.values(escalas)) {
-      const porDia = {}
-      let noMes = 0
-      for (const [slot, id] of Object.entries(registro.auto ?? {})) {
-        if (id !== vitor?.id) continue
-        noMes += 1
-        const iso = String(slot).slice(0, 10)
-        porDia[iso] = (porDia[iso] ?? 0) + 1
-      }
-      maxMes = Math.max(maxMes, noMes)
-      for (const n of Object.values(porDia)) maxDia = Math.max(maxDia, n)
-    }
-    return { maxMes, maxDia, limite: vitor?.limiteMensal ?? null }
-  })
-  ck(
-    'avi: teto mensal do voluntário respeitado',
-    limitesAvi.maxMes <= (limitesAvi.limite ?? 3),
-    JSON.stringify(limitesAvi),
-  )
-  ck(
-    'avi: uma função por voluntário na mesma reunião',
-    limitesAvi.maxDia <= 1,
-    JSON.stringify(limitesAvi),
-  )
-  ck(
-    'avi: voluntário no cartão do PDF',
-    (await page.locator('[class*="-10000px"] .escala-card:has-text("Vitor AVI")').count()) > 0,
-  )
-  await shot('11-avi')
-  await shotCard('avi')
-
+  // A tela do AVI sumiu da home (AVI fora da grade): os testes dela não são
+  // mais alcançáveis. Cobrimos apenas a ausência do card e do chip no cadastro.
   // ---------- 12) TPL: voluntários + estrutura fixa + migração + PDF ----------
   await page.getByRole('button', { name: 'Voluntários', exact: true }).click()
   await page.waitForSelector('text=Quadro de voluntários', { timeout: 15000 })
   async function novoVoluntarioTpl(nome, verificar = false) {
     await page.locator('button[aria-label="Novo voluntário"]').click()
-    // Departamentos no modal; a ficha do TPL abre em seguida (página, não modal).
+    // Sem Continuar: nome primeiro e o toque no departamento já abre a ficha.
     const dialogo = page.locator('[role=dialog]')
-    await dialogo.locator('button:has-text("Testemunho Público Local com o carrinho")').click()
-    await dialogo.locator('button:has-text("Continuar")').click()
+    await page.fill('#novo-nome', nome)
+    await dialogo.locator('button[aria-pressed]:has-text("TPL")').click()
     await page.waitForSelector('#dir-nome', { timeout: 10000 })
     if (verificar) {
       const fichaTpl = page.getByTestId('ficha-voluntario')
@@ -1064,7 +924,8 @@ try {
     }
     await page.fill('#dir-nome', nome)
     await salvarComEspera()
-    // A página só volta para a lista quando a ficha persiste.
+    // Salvar fica na ficha: volta manualmente para a lista.
+    await page.locator('button[aria-label="Voltar para voluntários"]').click()
     await page.waitForSelector('h2:has-text("Quadro de voluntários")', { timeout: 20000 })
     await page.waitForSelector(`article:has-text("${nome}")`, { timeout: 15000 })
   }
@@ -1073,8 +934,8 @@ try {
   ck('voluntários: TPL no quadro', (await page.locator('article:has-text("Ana TPL"):has-text("TPL")').count()) > 0)
   await shot('12-voluntarios-tpl')
 
-  await page.getByRole('button', { name: 'Ajustes', exact: true }).click()
-  await page.waitForSelector('text=Sobre o app', { timeout: 15000 })
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click()
+  await page.waitForSelector('button:has-text("Departamentos")', { timeout: 15000 })
   await page.locator('button:has-text("Departamentos")').first().click()
   await page.waitForSelector('h1:has-text("Departamentos")', { timeout: 15000 })
   await page.getByRole('button', { name: /Testemunho Público Local/ }).click()
@@ -1102,9 +963,32 @@ try {
   await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 20000 })
   await page.waitForSelector('li:has-text("Praça UX")', { timeout: 15000 })
   ck(
-    'tpl: ponto com menu ⋮ (editar/excluir)',
-    (await page.locator('li:has-text("Praça UX") button[aria-label^="Opções de"]').count()) > 0,
+    'tpl: ponto clicável com Editar/Excluir por arrasto (sem menu ⋮)',
+    (await page.locator('li:has-text("Praça UX") button[aria-label^="Opções de"]').count()) === 0 &&
+      (await page.locator('li:has-text("Praça UX") button:has-text("Praça UX")').count()) > 0 &&
+      (await page.locator('li:has-text("Praça UX") [aria-label="Editar Praça UX"]').count()) === 1 &&
+      (await page.locator('li:has-text("Praça UX") [aria-label="Excluir Praça UX"]').count()) === 1,
   )
+  // Arrastar o item para a esquerda revela as ações (o conteúdo desliza).
+  const linhaPonto = page.locator('li:has-text("Praça UX")').first()
+  const conteudoPonto = linhaPonto.locator('button:not([aria-label])').first()
+  const xAntes = (await conteudoPonto.boundingBox())?.x ?? null
+  const caixaPonto = await linhaPonto.boundingBox()
+  if (caixaPonto) {
+    const y = caixaPonto.y + Math.min(caixaPonto.height / 2, 24)
+    await page.mouse.move(caixaPonto.x + caixaPonto.width - 30, y)
+    await page.mouse.down()
+    await page.mouse.move(caixaPonto.x + caixaPonto.width - 140, y, { steps: 10 })
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+  }
+  const xDepois = (await conteudoPonto.boundingBox())?.x ?? null
+  ck(
+    'tpl: arrasto à esquerda abre as ações do ponto',
+    xAntes !== null && xDepois !== null && xAntes - xDepois >= 48,
+    `antes=${xAntes} depois=${xDepois}`,
+  )
+  await page.keyboard.press('Escape')
   await shot('13-tpl-pontos')
   await page.locator('header button[aria-label="Voltar"]').click()
   await page.waitForSelector('button:has-text("Escala")', { timeout: 15000 })
@@ -1127,8 +1011,10 @@ try {
   await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 20000 })
   await page.waitForSelector('li:has-text("Sexta-Feira")', { timeout: 15000 })
   ck(
-    'tpl: item cadastrado com menu ⋮ (editar/excluir)',
-    (await page.locator('li:has-text("Sexta-Feira") button[aria-label^="Opções de"]').count()) > 0,
+    'tpl: item clicável com Editar/Excluir por arrasto (sem menu ⋮)',
+    (await page.locator('li:has-text("Sexta-Feira") button[aria-label^="Opções de"]').count()) === 0 &&
+      (await page.locator('li:has-text("Sexta-Feira") [aria-label^="Editar "]').count()) === 1 &&
+      (await page.locator('li:has-text("Sexta-Feira") [aria-label^="Excluir "]').count()) === 1,
   )
   ck(
     'tpl: período com horário específico mostra o horário',
@@ -1210,24 +1096,27 @@ try {
     const botoes = Array.from(document.querySelectorAll('button'))
     const cancelar = botoes.find((botao) => botao.textContent?.trim() === 'Cancelar')
     const salvar = botoes.find((botao) => botao.textContent?.trim() === 'Salvar lista')
-    const rodape = cancelar?.parentElement?.parentElement
     const navegacao = document.querySelector('nav[aria-label="Navegação principal"]')
-    if (!cancelar || !salvar || !rodape || !navegacao) return null
-    const cancelarRect = cancelar.getBoundingClientRect()
+    if (!salvar || !navegacao) return null
+    const caixa = salvar.parentElement
+    const rodape = caixa?.parentElement
+    if (!caixa || !rodape) return null
     const salvarRect = salvar.getBoundingClientRect()
+    const caixaRect = caixa.getBoundingClientRect()
     return {
+      semCancelar: !cancelar,
       fixo: getComputedStyle(rodape).position === 'fixed',
-      mesmaLinha: Math.abs(cancelarRect.top - salvarRect.top) < 1,
-      largurasIguais: Math.abs(cancelarRect.width - salvarRect.width) < 1,
-      acimaDaNavegacao: rodape.getBoundingClientRect().bottom <= navegacao.getBoundingClientRect().top + 1,
+      larguraTotal: Math.abs(salvarRect.width - caixaRect.width) < 4,
+      acimaDaNavegacao:
+        rodape.getBoundingClientRect().bottom <= navegacao.getBoundingClientRect().top + 1,
     }
   })
   ck(
-    'tpl: cancelar e salvar ficam distribuídos no rodapé acima da navegação',
+    'tpl: salvar lista em largura total, sem Cancelar, fixo acima da navegação',
     Boolean(
-      layoutAcoesTpl?.fixo &&
-        layoutAcoesTpl.mesmaLinha &&
-        layoutAcoesTpl.largurasIguais &&
+      layoutAcoesTpl?.semCancelar &&
+        layoutAcoesTpl.fixo &&
+        layoutAcoesTpl.larguraTotal &&
         layoutAcoesTpl.acimaDaNavegacao,
     ),
     JSON.stringify(layoutAcoesTpl),
@@ -1331,9 +1220,9 @@ try {
     await page.waitForSelector('h1:has-text("Programação para serviço de campo")', { timeout: 20000 })
     ck('publico CAMPO: programação abre', true)
     ck(
-      'publico CAMPO: aviso Territórios Em breve',
-      (await page.getByText('Territórios', { exact: true }).count()) > 0 &&
-        (await page.getByText('Em breve', { exact: true }).count()) > 0,
+      'publico CAMPO: sem aviso Territórios Em breve',
+      (await page.getByText('Territórios', { exact: true }).count()) === 0 &&
+        (await page.getByText('Em breve', { exact: true }).count()) === 0,
     )
     ck('publico CAMPO: sem chamadas de somente leitura', !(await page.locator('text=/somente leitura/i').count()))
     ck('publico CAMPO: sem botões de download', !(await page.locator('button:has-text("Baixar PDF"), button:has-text("Baixar imagem")').count()))

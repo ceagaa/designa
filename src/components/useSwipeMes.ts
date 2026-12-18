@@ -59,6 +59,8 @@ export function useSwipeMes({
   const aoIniciarGesto = useCallback(
     (evento: React.PointerEvent<HTMLDivElement>) => {
       if (!habilitado || evento.pointerType === 'mouse') return
+      // Borda esquerda reservada ao gesto de voltar (arrasto para a direita).
+      if (evento.clientX < 24) return
       if (
         evento.target instanceof Element &&
         evento.target.closest('button, a, input, select, textarea, [role="button"], [data-no-month-swipe]')

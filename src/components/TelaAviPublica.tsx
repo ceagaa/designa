@@ -1,6 +1,6 @@
 import type { DadosAvi } from '../lib/dominio'
 import { useEffect, useMemo, useState } from 'react'
-import { Loader2, Radio, RefreshCcw } from 'lucide-react'
+import { Loader2, RefreshCcw } from 'lucide-react'
 import { FUNCOES_AVI } from '../lib/dominio'
 import {
   TITULO_AVI,
@@ -38,7 +38,6 @@ export default function TelaAviPublica({ slug }: { slug: string }) {
   const [estado, setEstado] = useState<Estado>('carregando')
   const [dadosBrutos, setDadosBrutos] = useState<unknown>(null)
   const [irmoes, setIrmoes] = useState<IrmaoPublico[]>([])
-  const [congregacao, setCongregacao] = useState('')
   const [mesAtivo, setMesAtivo] = useState<string | null>(null)
   const [tentativa, setTentativa] = useState(0)
 
@@ -54,13 +53,11 @@ export default function TelaAviPublica({ slug }: { slug: string }) {
           return
         }
         const corpo = (await resposta.json()) as {
-          congregacao?: { nome?: string }
           dados?: unknown
           irmoes?: IrmaoPublico[]
         }
         setDadosBrutos(corpo.dados ?? null)
         setIrmoes(Array.isArray(corpo.irmoes) ? corpo.irmoes : [])
-        setCongregacao(corpo.congregacao?.nome ?? '')
         const gerados = Object.entries(
           corpo.dados && typeof corpo.dados === 'object'
             ? ((corpo.dados as { escalas?: Record<string, { geradoEm?: string }> }).escalas ?? {})
@@ -133,21 +130,15 @@ export default function TelaAviPublica({ slug }: { slug: string }) {
     : ''
 
   return (
-    <div className="min-h-svh bg-fundo">
-      <header className="border-b border-line bg-superficie px-4 pb-6 pt-6 text-ink">
-        <div className="mx-auto flex w-full max-w-[640px] items-start gap-3">
-          <span
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-teal-tint text-teal"
-            aria-hidden="true"
-          >
-            <Radio className="size-5" strokeWidth={1.8} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-bold leading-snug tracking-tight text-ink">
+    <div className="min-h-svh bg-fundo dark:bg-[#0B0F12]">
+      {/* Cabeçalho no estilo do app: título + mês, sem teal e sem congregação. */}
+      <header className="sticky top-0 z-30 border-b border-line bg-superficie text-ink dark:border-white/[0.04] dark:bg-[#0B0F12]/95 dark:backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-[640px] items-start justify-between gap-3 px-5 pb-4 pt-5">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold leading-snug tracking-tight text-ink dark:text-white">
               {TITULO_AVI}
-              {congregacao ? `, ${congregacao}` : ''}
             </h1>
-            <p className="mt-0.5 text-xs font-semibold text-muted">
+            <p className="mt-0.5 text-xs font-semibold text-muted dark:font-medium dark:text-slate-400">
               {mesAtivo ? `${nomeMes(mes)} de ${ano}` : 'Escala do setor'}
             </p>
           </div>
@@ -155,7 +146,7 @@ export default function TelaAviPublica({ slug }: { slug: string }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pt-6 pb-16">
+      <main className="mx-auto w-full max-w-[640px] bg-fundo px-4 pt-6 pb-16 dark:bg-[#0B0F12]">
 
       {estado === 'carregando' ? (
         <div

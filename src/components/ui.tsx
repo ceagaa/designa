@@ -4,7 +4,7 @@ import { HORARIOS_PADRAO } from '../lib/constants'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { LucideIcon } from 'lucide-react'
-import { ArrowLeft, ChevronDown, ChevronRight, MoreVertical, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, MoreVertical, Pencil, Trash2, TriangleAlert, X } from 'lucide-react'
 
 const VARIA: Record<VarianteBotao, string> = {
   primario:
@@ -45,7 +45,7 @@ export function Rotulo({ htmlFor, children, className = '' }: RotuloProps) {
   return (
     <label
       htmlFor={htmlFor}
-      className={`mb-1 block text-sm font-semibold text-neutro-800 dark:text-[11px] dark:font-semibold dark:uppercase dark:tracking-wider dark:text-[#498896] ${className}`}
+      className={`mb-1 block text-sm font-semibold text-neutro-800 dark:text-[11px] dark:font-semibold dark:uppercase dark:tracking-wider dark:text-white ${className}`}
     >
       {children}
     </label>
@@ -781,6 +781,179 @@ export function Modal({
       </div>
     </dialog>,
     document.body,
+  )
+}
+
+/** Largura fixa das ações reveladas (Editar + Excluir). */
+const LARGURA_ACOES = 156
+
+type ItemArrastavelProps = {
+  /** Nome do item: usado nos rótulos das ações ("Editar Maria"). */
+  rotulo: string
+  /** Abre a edição (também dispara no toque na linha, quando ela é clicável). */
+  aoEditar: () => void
+  aoExcluir: () => void
+  children: ReactNode
+  className?: string
+}
+
+/**
+ * Linha de lista com arrastar-para-a-esquerda (iOS): o conteúdo desliza e
+ * revela "Editar" e "Excluir". O toque (sem arrasto) continua acionando o
+ * próprio conteúdo — aqui só suprimimos o clique quando houve arrasto.
+ *
+ * As ações ficam sempre no DOM (acionáveis por teclado/leitor de tela): ao
+ * receberem foco a linha se abre, e o Escape ou um toque fora a fecha.
+ */
+export function ItemArrastavel({
+  rotulo,
+  aoEditar,
+  aoExcluir,
+  children,
+  className = '',
+}: ItemArrastavelProps) {
+  const [aberto, setAberto] = useState(false)
+  const [arrastando, setArrastando] = useState(false)
+  const [dx, setDx] = useState(0)
+  const raiz = useRef<HTMLDivElement>(null)
+  const frente = useRef<HTMLDivElement>(null)
+  const inicio = useRef<{ x: number; y: number; base: number } | null>(null)
+  const horizontal = useRef(false)
+  const arrastou = useRef(false)
+
+  const fechar = useCallback(() => {
+    setAberto(false)
+    setDx(0)
+  }, [])
+
+  // Fecha ao tocar fora da linha ou ao pressionar Escape.
+  useEffect(() => {
+    if (!aberto) return undefined
+    const fora = (evento: PointerEvent) => {
+      if (raiz.current && !raiz.current.contains(evento.target as Node)) fechar()
+    }
+    const tecla = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') fechar()
+    }
+    document.addEventListener('pointerdown', fora)
+    document.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('pointerdown', fora)
+      document.removeEventListener('keydown', tecla)
+    }
+  }, [aberto, fechar])
+
+  const aoIniciar = (evento: React.PointerEvent<HTMLDivElement>) => {
+    if (evento.pointerType === 'mouse' && evento.button !== 0) return
+    arrastou.current = false
+    horizontal.current = false
+    inicio.current = {
+      x: evento.clientX,
+      y: evento.clientY,
+      base: aberto ? -LARGURA_ACOES : 0,
+    }
+  }
+
+  const aoMover = (evento: React.PointerEvent<HTMLDivElement>) => {
+    const comeco = inicio.current
+    if (!comeco) return
+    const deltaX = evento.clientX - comeco.x
+    const deltaY = evento.clientY - comeco.y
+    if (!horizontal.current) {
+      // Vertical demais: devolve o gesto à rolagem normal da página.
+      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 6) {
+        inicio.current = null
+        return
+      }
+      if (Math.abs(deltaX) < 8) return
+      horizontal.current = true
+      arrastou.current = true
+      setArrastando(true)
+      frente.current?.setPointerCapture?.(evento.pointerId)
+    }
+    setDx(Math.min(0, Math.max(-LARGURA_ACOES, comeco.base + deltaX)))
+  }
+
+  const aoEncerrar = (evento: React.PointerEvent<HTMLDivElement>) => {
+    const comeco = inicio.current
+    inicio.current = null
+    if (!comeco || !horizontal.current) return
+    horizontal.current = false
+    setArrastando(false)
+    setAberto(dx <= -48)
+    setDx(0)
+    try {
+      frente.current?.releasePointerCapture?.(evento.pointerId)
+    } catch {
+      // O ponteiro já foi liberado pelo navegador.
+    }
+  }
+
+  return (
+    <div
+      ref={raiz}
+      className={`relative overflow-hidden ${className}`}
+      onBlur={(evento) => {
+        if (!raiz.current?.contains(evento.relatedTarget as Node | null)) fechar()
+      }}
+    >
+      {/* Ações atrás do conteúdo, reveladas pelo arrasto (ou pelo foco). */}
+      <div className="absolute inset-y-0 right-0 flex" style={{ width: LARGURA_ACOES }}>
+        <button
+          type="button"
+          onClick={() => {
+            aoEditar()
+            fechar()
+          }}
+          onFocus={() => setAberto(true)}
+          aria-label={`Editar ${rotulo}`}
+          className="flex flex-1 flex-col items-center justify-center gap-1 bg-canvas px-1 text-[11px] font-bold text-ink transition-colors hover:bg-neutro-100 dark:bg-[#1B232A] dark:text-gray-200 dark:hover:bg-[#232a30]"
+        >
+          <Pencil className="size-5" aria-hidden="true" />
+          Editar
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            aoExcluir()
+            fechar()
+          }}
+          onFocus={() => setAberto(true)}
+          aria-label={`Excluir ${rotulo}`}
+          className="flex flex-1 flex-col items-center justify-center gap-1 bg-crimson-bg px-1 text-[11px] font-bold text-crimson transition-colors hover:bg-crimson/15"
+        >
+          <Trash2 className="size-5" aria-hidden="true" />
+          Excluir
+        </button>
+      </div>
+
+      <div
+        ref={frente}
+        onPointerDown={aoIniciar}
+        onPointerMove={aoMover}
+        onPointerUp={aoEncerrar}
+        onPointerCancel={aoEncerrar}
+        onClickCapture={(evento) => {
+          // Arrasto não pode virar clique no conteúdo de baixo.
+          if (arrastou.current) {
+            evento.stopPropagation()
+            evento.preventDefault()
+          }
+        }}
+        onClick={() => {
+          if (!arrastou.current) fechar()
+        }}
+        className={`relative ${
+          arrastando ? 'transition-none' : 'transition-transform duration-200 ease-out'
+        }`}
+        style={{
+          transform: `translateX(${arrastando ? dx : aberto ? -LARGURA_ACOES : 0}px)`,
+          touchAction: 'pan-y',
+        }}
+      >
+        {children}
+      </div>
+    </div>
   )
 }
 
