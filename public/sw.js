@@ -1,15 +1,19 @@
 /* Service worker do Designa: shell offline + notificações push.
    Em desenvolvimento (localhost) não intercepta nada, o Vite serve os módulos. */
-const CACHE = 'designa-v2.1.16'
+const CACHE = 'designa-v2.1.17'
+/* `?v=` nas URLs do manifesto/ícones: quebra cache de navegador e de CDN em
+   cada versão — o Android só mostra o check no atalho se conseguir ler um
+   ícone novo (cache velho vira o ladrilho com a letra "D"). */
+const V = '2.1.17'
 const SHELL = [
   '/',
-  '/manifest.webmanifest',
+  `/manifest.webmanifest?v=${V}`,
   '/favicon.svg',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/apple-touch-icon.png',
+  `/icon-192.png?v=${V}`,
+  `/icon-512.png?v=${V}`,
+  `/apple-touch-icon.png?v=${V}`,
   '/img/LOGOTIPO.png',
-  '/img/favicon.png',
+  `/img/favicon.png?v=${V}`,
 ]
 
 self.addEventListener('install', (evento) => {
@@ -20,6 +24,11 @@ self.addEventListener('install', (evento) => {
       .then(() => self.skipWaiting()),
   )
 })
+
+/** true quando a resposta é HTML (só a navegação pode guardá-la, em `/`). */
+function eHtml(resposta) {
+  return (resposta.headers.get('content-type') || '').includes('text/html')
+}
 
 /** Remove do cache os assets com hash que a página atual já não referencia. */
 async function podarAssets(html) {
@@ -83,9 +92,11 @@ self.addEventListener('fetch', (evento) => {
     (async () => {
       const cache = await caches.open(CACHE)
       const cacheado = await cache.match(requisicao)
-      if (cacheado) return cacheado
+      // Nunca serve nem guarda HTML no lugar de um asset: um fallback de SPA
+      // envenenaria manifesto/ícone e o Android cairia no ladrilho "D".
+      if (cacheado && !eHtml(cacheado)) return cacheado
       const res = await fetch(requisicao)
-      if (res.ok) await cache.put(requisicao, res.clone())
+      if (res.ok && !eHtml(res)) await cache.put(requisicao, res.clone())
       return res
     })(),
   )
@@ -109,8 +120,8 @@ self.addEventListener('push', (evento) => {
   evento.waitUntil(
     self.registration.showNotification(titulo, {
       body: corpo,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
+      icon: `/icon-192.png?v=${V}`,
+      badge: `/icon-192.png?v=${V}`,
       tag,
       renotify: false,
       data: { url },
